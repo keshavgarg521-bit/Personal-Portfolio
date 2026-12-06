@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { SKILL_CATEGORIES } from "@/data/portfolio";
 
-const CATEGORY_IDS = ["frontend", "languages", "backend", "tools", "cs-core"];
+const CATEGORY_IDS = SKILL_CATEGORIES.map((c) => c.id);
 
 function createStarSprite() {
   const size = 64;
@@ -400,9 +400,9 @@ export function SkillsSphere3D({
     <div className="relative flex h-[380px] w-full flex-col justify-between overflow-hidden rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black select-none md:h-[430px]">
       {/* Top Studio Telemetry */}
       <div className="pointer-events-none relative z-10 flex items-center justify-between px-5 pt-4 font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
-        <span>3D ARCHITECTURE CORE</span>
+        <span>INTERACTIVE SKILLS CORE</span>
         <span className="text-white">
-          {activeObj ? activeObj.title.split(" ")[0] : "ALL SYSTEMS"}
+          {activeObj ? (activeObj.shortTitle ?? activeObj.title.split(" ")[0]) : "ALL CATEGORIES"}
         </span>
       </div>
 
@@ -430,7 +430,7 @@ export function SkillsSphere3D({
                     : "border-white/18 bg-black/75 text-[#D4D4D8] hover:border-white/50 hover:text-white"
                 }`}
               >
-                {cat.title.split(" ")[0]}
+                {cat.shortTitle ?? cat.title.split(" ")[0]}
               </button>
             );
           })}

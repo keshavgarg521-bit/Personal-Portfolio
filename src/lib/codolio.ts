@@ -56,7 +56,7 @@ const FALLBACK_CODOLIO: CodolioSummary = {
       handle: "keshavgarg521",
       rating: 1051,
       maxRating: 1116,
-      badge: "Newbie • 1116 Peak",
+      badge: "Newbie",
       solved: 160,
       contests: 22,
       profileUrl: "https://codeforces.com/profile/keshavgarg521",
@@ -188,9 +188,7 @@ export async function getCodolioStats(): Promise<CodolioSummary> {
         handle: cf?.userStats?.handle ?? "keshavgarg521",
         rating: cf?.userStats?.currentRating ?? 1051,
         maxRating: cf?.userStats?.maxRating ?? 1116,
-        badge: cf?.userStats?.rank
-          ? `${cf.userStats.rank} • ${cf.userStats?.maxRating ?? 1116} Peak`
-          : "Newbie • 1116 Peak",
+        badge: cf?.userStats?.rank ? `${cf.userStats.rank}` : "Newbie",
         solved: cf?.totalQuestionStats?.totalQuestionCounts ?? 160,
         contests:
           cf?.contestActivityStats?.contestActivityList?.length ?? 22,

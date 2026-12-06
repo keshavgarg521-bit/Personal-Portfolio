@@ -11,8 +11,8 @@ import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import styles from "./HeroSection.module.scss";
 
 const ROLE_ROTATION = [
-  "Frontend Developer",
-  "React.js & Motion Engineer",
+  "Web Developer",
+  "Full-Stack Web Builder",
   "Competitive Programmer",
 ];
 
@@ -68,10 +68,10 @@ export function HeroSection({ totalSolved }: { totalSolved: number }) {
           </div>
 
           <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-[#D4D4D8] md:text-sm">
-            CSE-AIML @ MAIT Delhi (&apos;29) &bull; React.js, JavaScript &amp;
-            Tailwind CSS &bull;{" "}
+            CSE-AIML @ MAIT Delhi (&apos;29) &bull; React.js, JavaScript,
+            Node.js &amp; Flask &bull;{" "}
             <span className="font-semibold text-white">
-              {totalSolved}+ DSA Solved
+              {totalSolved}+ Problems Solved
             </span>
           </p>
         </div>

@@ -37,17 +37,29 @@ const HACKATHON_PROJECTS = FEATURED_PROJECTS.filter((p) =>
 
 function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const [hovered, setHovered] = useState(false);
+  const revealRef = useRef<HTMLDivElement | null>(null);
+  const ringRef = useRef<HTMLDivElement | null>(null);
   const [hasHovered, setHasHovered] = useState(false);
-  const [pos, setPos] = useState({ x: 180, y: 110 });
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const updateSpot = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!boxRef.current) return;
     const rect = boxRef.current.getBoundingClientRect();
-    setPos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
-    });
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (revealRef.current) {
+      const mask = `radial-gradient(circle 135px at ${x}px ${y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`;
+      revealRef.current.style.maskImage = mask;
+      revealRef.current.style.webkitMaskImage = mask;
+    }
+    if (ringRef.current) {
+      ringRef.current.style.left = `${x}px`;
+      ringRef.current.style.top = `${y}px`;
+    }
+  };
+
+  const setSpotOpacity = (value: string) => {
+    if (revealRef.current) revealRef.current.style.opacity = value;
+    if (ringRef.current) ringRef.current.style.opacity = value;
   };
 
   return (
@@ -69,12 +81,12 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
       <div
         ref={boxRef}
         onPointerEnter={(e) => {
-          handlePointerMove(e);
-          setHasHovered(true);
-          setHovered(true);
+          if (!hasHovered) setHasHovered(true);
+          updateSpot(e);
+          setSpotOpacity("1");
         }}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={() => setHovered(false)}
+        onPointerMove={updateSpot}
+        onPointerLeave={() => setSpotOpacity("0")}
         className="relative aspect-[16/10] w-full cursor-crosshair overflow-hidden rounded-lg border border-white/12 bg-[#040814]"
       >
         {/* Base Frosted Blur + Cool Blue Format */}
@@ -98,13 +110,9 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
         {/* Sharp Full-Color Spot Reveal mounted on first hover */}
         {hasHovered ? (
           <div
+            ref={revealRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
-            style={{
-              opacity: hovered ? 1 : 0,
-              maskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
-              WebkitMaskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
-            }}
+            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200"
           >
             <Image
               src={project.thumbnail}
@@ -118,13 +126,9 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
 
         {/* Subtle glowing cursor focus ring */}
         <div
+          ref={ringRef}
           aria-hidden="true"
-          className="pointer-events-none absolute h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-300/35 shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-opacity duration-200"
-          style={{
-            left: pos.x,
-            top: pos.y,
-            opacity: hovered ? 1 : 0,
-          }}
+          className="pointer-events-none absolute h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-300/35 opacity-0 shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-opacity duration-200"
         />
       </div>
 
@@ -251,9 +255,9 @@ function ProjectCardSlide({
 }
 
 const SELECTED_FILTERS = [
-  { id: "all", label: "All Builds" },
-  { id: "frontend", label: "Frontend UI" },
-  { id: "fullstack", label: "Full-Stack / Python" },
+  { id: "all", label: "All Projects" },
+  { id: "frontend", label: "Web UI" },
+  { id: "fullstack", label: "Full-Stack & Python" },
 ] as const;
 
 export function ProjectsSection() {
@@ -444,10 +448,10 @@ export function ProjectsSection() {
             >
               <div>
                 <p className="font-mono-meta mb-1.5 text-[11px] text-[#A1A1AA] uppercase">
-                  02 {"//"} SELECTED ENGINEERING BUILDS
+                  02 {"//"} SELECTED PROJECTS
                 </p>
                 <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-4xl">
-                  Featured product &amp; web builds.
+                  Selected web &amp; software builds.
                 </h2>
               </div>
 
@@ -610,10 +614,10 @@ export function ProjectsSection() {
             >
               <div>
                 <p className="font-mono-meta mb-1.5 text-[11px] text-[#A1A1AA] uppercase">
-                  02B {"//"} HACKATHON SPRINT BUILDS
+                  02B {"//"} HACKATHON PROJECTS
                 </p>
                 <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-4xl">
-                  Hackathon &amp; rapid prototypes.
+                  Hackathon &amp; team builds.
                 </h2>
               </div>
 

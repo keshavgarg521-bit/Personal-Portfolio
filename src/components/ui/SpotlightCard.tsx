@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { motion } from "framer-motion";
 
 export type SpotlightAccent = "default" | "platinum" | "slate" | "graphite";
@@ -61,22 +61,32 @@ export function SpotlightCard({
   accent = "default",
 }: SpotlightCardProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [hovered, setHovered] = useState(false);
+  const spotlightRef = useRef<HTMLDivElement | null>(null);
   const theme = ACCENT_STYLES[accent];
 
   const handleMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!ref.current) return;
+    if (!ref.current || !spotlightRef.current) return;
     const rect = ref.current.getBoundingClientRect();
-    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    spotlightRef.current.style.background = `radial-gradient(420px circle at ${x}px ${y}px, ${theme.spotlight}, transparent 58%)`;
+  };
+
+  const handleEnter = (e: React.PointerEvent<HTMLDivElement>) => {
+    handleMove(e);
+    if (spotlightRef.current) spotlightRef.current.style.opacity = "1";
+  };
+
+  const handleLeave = () => {
+    if (spotlightRef.current) spotlightRef.current.style.opacity = "0";
   };
 
   return (
     <motion.div
       ref={ref}
       onPointerMove={handleMove}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      onPointerEnter={handleEnter}
+      onPointerLeave={handleLeave}
       whileHover={{ y: -4 }}
       transition={{ type: "spring", stiffness: 280, damping: 24 }}
       className={`group relative overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-br ${theme.surface} shadow-[0_14px_40px_-20px_rgba(0,0,0,0.92)] backdrop-blur-md transition-colors duration-300 ${theme.hoverBorder} ${className}`}
@@ -96,12 +106,9 @@ export function SpotlightCard({
 
       {/* Dynamic accent-matched cursor spotlight */}
       <div
+        ref={spotlightRef}
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
-        style={{
-          opacity: hovered ? 1 : 0,
-          background: `radial-gradient(420px circle at ${pos.x}px ${pos.y}px, ${theme.spotlight}, transparent 58%)`,
-        }}
+        className="pointer-events-none absolute -inset-px opacity-0 transition-opacity duration-300"
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>

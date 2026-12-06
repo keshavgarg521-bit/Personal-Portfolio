@@ -19,7 +19,7 @@ const SkillsSphere3D = dynamic(
     loading: () => (
       <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[430px]">
         <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
-          3D ARCHITECTURE CORE
+          INTERACTIVE SKILLS CORE
         </span>
       </div>
     ),
@@ -28,6 +28,7 @@ const SkillsSphere3D = dynamic(
 
 const SKILL_ACCENT_MAP: Record<string, SpotlightAccent> = {
   frontend: "platinum",
+  "ui-animation": "default",
   languages: "slate",
   backend: "graphite",
   tools: "default",
@@ -75,10 +76,10 @@ export function SkillsSection() {
         >
           <div>
             <p className="font-mono-meta mb-2.5 text-[11px] text-[#A1A1AA] uppercase">
-              03 {"//"} 3D ARCHITECTURE CORE
+              03 {"//"} TECHNICAL SKILLS
             </p>
             <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-5xl">
-              Engineering stack &amp; CS core.
+              Technical skills &amp; CS fundamentals.
             </h2>
           </div>
 
@@ -135,7 +136,7 @@ export function SkillsSection() {
                     />
                   ) : null}
                   <span className="relative z-10 font-semibold">
-                    {cat.title.split(" ")[0]}
+                    {cat.shortTitle ?? cat.title.split(" ")[0]}
                   </span>
                 </button>
               );
@@ -154,7 +155,7 @@ export function SkillsSection() {
             ) : (
               <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[430px]">
                 <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
-                  3D ARCHITECTURE CORE
+                  INTERACTIVE SKILLS CORE
                 </span>
               </div>
             )}

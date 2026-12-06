@@ -36,7 +36,7 @@ export function ContactSection() {
   const handleComposeEmail = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const resolvedSubject =
-      subject.trim() || "Internship Opportunity / Technical Collaboration";
+      subject.trim() || "Web Development Internship / Collaboration";
     const resolvedBody = [
       message.trim() ||
         `Hi ${PERSONAL_INFO.firstName}, I reviewed your portfolio and wanted to connect.`,
@@ -86,8 +86,9 @@ export function ContactSection() {
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#A1A1AA] md:text-base">
-            Open to frontend engineering internships, collaborative learning
-            projects, and technical discussions.
+            I&apos;m open to web development and software engineering internship
+            opportunities—across frontend, full-stack, or backend roles—as well
+            as collaborative projects to build and learn on real-world products.
           </p>
         </motion.div>
 
@@ -286,7 +287,7 @@ export function ContactSection() {
                     type="text"
                     value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Internship Opportunity / Technical Collaboration"
+                    placeholder="Web Development Internship / Collaboration"
                     className="w-full rounded-xl border border-white/12 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/45 focus:bg-black/75 focus:outline-none"
                   />
                 </div>
@@ -324,8 +325,32 @@ export function ContactSection() {
           </motion.div>
         </div>
 
+        {/* Closing AI Engineering Perspective Quote */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-14 border-t border-white/10 pt-10"
+        >
+          <SpotlightCard accent="graphite" className="p-6 md:p-8">
+            <p className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
+              AI &amp; ENGINEERING PERSPECTIVE
+            </p>
+            <blockquote className="font-display mt-3 text-lg leading-relaxed font-medium text-white md:text-xl">
+              &ldquo;Real AI engineering isn&apos;t about chasing model size or
+              hype—it&apos;s about clean data, sound representations, rigorous
+              evaluation, and shipping systems that generalize reliably in the
+              real world.&rdquo;
+            </blockquote>
+            <p className="font-mono-meta mt-3 text-[11px] text-[#A1A1AA] uppercase">
+              &mdash; {PERSONAL_INFO.name} &bull; CSE (AI &amp; ML), MAIT Delhi
+            </p>
+          </SpotlightCard>
+        </motion.div>
+
         {/* Minimal Bottom Metadata & Coding Profile Links */}
-        <div className="mt-14 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 font-mono-meta text-[11px] text-[#A1A1AA] uppercase sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 font-mono-meta text-[11px] text-[#A1A1AA] uppercase sm:flex-row sm:items-center">
           <p>
             <span className="text-white">{PERSONAL_INFO.name}</span> &bull;{" "}
             {PERSONAL_INFO.degree} &bull; {PERSONAL_INFO.college}

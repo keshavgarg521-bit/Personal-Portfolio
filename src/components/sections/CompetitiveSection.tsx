@@ -89,10 +89,10 @@ export function CompetitiveSection({
         >
           <div>
             <p className="font-mono-meta mb-2.5 text-[11px] text-[#A1A1AA] uppercase">
-              05 {"//"} COMPETITIVE PROGRAMMING &amp; CREDENTIALS
+              05 {"//"} COMPETITIVE PROGRAMMING &amp; ACHIEVEMENTS
             </p>
             <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-5xl">
-              Algorithmic proof &amp; hackathons.
+              Competitive programming &amp; hackathons.
             </h2>
           </div>
 
@@ -192,7 +192,7 @@ export function CompetitiveSection({
                       {plat.rating ? <AnimatedCounter value={plat.rating} /> : "—"}
                     </p>
                     <p className="font-mono-meta mt-1 text-[11px] text-[#D4D4D8]">
-                      Peak: {plat.maxRating ?? "—"} &bull; {plat.badge}
+                      Current Rating &bull; Peak: {plat.maxRating ?? "—"} &bull; {plat.badge}
                     </p>
                   </div>
 
@@ -268,7 +268,7 @@ export function CompetitiveSection({
         <div className="mt-16">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
             <p className="font-mono-meta text-[11px] text-[#A1A1AA] uppercase">
-              HACKATHONS, ICPC &amp; INDEXED CREDENTIALS &bull; HOVER TO SHIFT
+              HACKATHONS, ICPC &amp; ACHIEVEMENTS
             </p>
 
             <div className="flex flex-wrap gap-2">

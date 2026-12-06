@@ -70,7 +70,7 @@ export default function ResumePage() {
               rel="noopener noreferrer"
               className="underline"
             >
-              Codolio (720+ DSA Solved)
+              Codolio (720+ Problems Solved)
             </a>
           </div>
         </header>
@@ -177,10 +177,11 @@ export default function ResumePage() {
             Competitive Programming &amp; Hackathons
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#262830]">
-            <strong>720+ DSA problems solved</strong> across coding platforms •
-            LeetCode 1414 (Peak 1453, 390 solved) • CodeChef 2-Star (1409, Peak
-            1442) • Codeforces 1051 (Peak 1116, 160 solved) • ICPC Participant
-            (5 problems solved with teammates Amirut &amp; Aysh).
+            <strong>720+ problems solved</strong> across coding platforms •
+            LeetCode: 1414 current (1453 peak, 390 solved) • CodeChef: 2-Star,
+            1409 current (1442 peak) • Codeforces: 1051 current (1116 peak, 160
+            solved) • ICPC Participant (5 problems solved with teammates Amirut
+            &amp; Aysh).
           </p>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-[#3F424A]">
             {ACHIEVEMENTS.slice(0, 4).map((a) => (

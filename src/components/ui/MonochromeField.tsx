@@ -56,7 +56,10 @@ export function MonochromeField() {
       mouse.y = e.clientY;
     };
 
-    const draw = () => {
+    let lastFrameTime = performance.now();
+    const FRAME_INTERVAL_MS = 1000 / 30;
+
+    const draw = (now = performance.now()) => {
       if (disposed) return;
       if (document.hidden) {
         if (motionEnabled) {
@@ -65,28 +68,37 @@ export function MonochromeField() {
         return;
       }
 
+      const elapsed = now - lastFrameTime;
+      if (motionEnabled && elapsed < FRAME_INTERVAL_MS) {
+        rafId = window.requestAnimationFrame(draw);
+        return;
+      }
+      const stepScale = Math.min(elapsed / 16.667, 3);
+      lastFrameTime = now;
+
       ctx.clearRect(0, 0, width, height);
 
       if (mouse.x > 0 && mouse.y > 0) {
+        const radius = 260;
         const grad = ctx.createRadialGradient(
           mouse.x,
           mouse.y,
           0,
           mouse.x,
           mouse.y,
-          260
+          radius
         );
         grad.addColorStop(0, "rgba(255, 255, 255, 0.05)");
         grad.addColorStop(1, "rgba(255, 255, 255, 0)");
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(mouse.x - radius, mouse.y - radius, radius * 2, radius * 2);
       }
 
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
         if (motionEnabled) {
-          s.x += s.vx;
-          s.y += s.vy;
+          s.x += s.vx * stepScale;
+          s.y += s.vy * stepScale;
           if (s.x < 0) s.x = width;
           if (s.x > width) s.x = 0;
           if (s.y < 0) s.y = height;

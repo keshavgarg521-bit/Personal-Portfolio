@@ -29,17 +29,17 @@ gsap.registerPlugin(ScrollTrigger);
 const MARQUEE_ITEMS = [
   "REACT.JS",
   "JAVASCRIPT ES6+",
+  "HTML5 & CSS3",
   "TAILWIND CSS",
-  "GSAP SCROLLTRIGGER",
-  "THREE.JS & WEBGL",
-  "FRAMER MOTION",
+  "GSAP & FRAMER MOTION",
+  "NODE.JS & FLASK",
   "DATA STRUCTURES & ALGORITHMS",
   "MINDFLARE TECHNICAL HEAD",
   "CDC MAIT",
 ];
 
 const SCRUB_STATEMENT =
-  "Second-year CSE (AI & ML) builder at MAIT Delhi crafting responsive React interfaces, WebGL motion systems, and algorithmic software.";
+  "Second-year CSE (AI & ML) builder at MAIT Delhi creating responsive web applications, clean UIs, and practical backend software.";
 
 const CONSOLE_TABS = [
   {
@@ -47,9 +47,9 @@ const CONSOLE_TABS = [
     file: "profile.json",
     lines: [
       { key: '"name"', val: '"Keshav Garg",' },
-      { key: '"role"', val: '"Frontend Developer & UI Engineer",' },
-      { key: '"stack"', val: '["React.js", "JavaScript", "Tailwind", "GSAP"],' },
-      { key: '"status"', val: '"Open to Frontend Internships"' },
+      { key: '"role"', val: '"Web Developer",' },
+      { key: '"stack"', val: '["React.js", "JavaScript", "Node.js", "Flask"],' },
+      { key: '"status"', val: '"Open to Web Development Internships"' },
     ],
   },
   {
@@ -101,7 +101,7 @@ const STAT_CARDS: {
     accent: "slate",
     icon: Trophy,
     valueType: "counter",
-    counterValue: 10,
+    counterValue: 15,
     counterSuffix: "+",
     caption: "3× Finalist finishes under 24–36 hr sprints",
   },
@@ -185,17 +185,17 @@ export function AboutSection() {
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5">
               <Sparkles className="h-3.5 w-3.5 text-white" />
               <span className="font-mono-meta text-[10px] text-zinc-200 uppercase">
-                01 {"//"} ABOUT ME &amp; ENGINEERING DOSSIER
+                01 {"//"} ABOUT ME
               </span>
             </div>
 
             <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-5xl">
-              Built for motion, logic &amp; product clarity.
+              A little about me.
             </h2>
 
             <p className="mt-4 text-sm leading-relaxed text-[#A1A1AA] md:text-base">
-              A concise snapshot of my engineering journey, key metrics, and
-              interactive profile files.
+              An overview of my academic background, web development work, and
+              competitive programming journey.
             </p>
           </div>
 
@@ -226,15 +226,16 @@ export function AboutSection() {
 
             <p className="text-sm leading-relaxed text-[#A1A1AA] md:text-base">
               I bridge clean visual craft with solid computer science
-              fundamentals—shipping smooth React &amp; Three.js products while
-              mentoring peers and competing on Codeforces &amp; LeetCode.
+              fundamentals—building full-stack React, Node.js, and Python/Flask
+              products while mentoring peers and competing on Codeforces &amp;
+              LeetCode.
             </p>
 
             {/* Quick-Scan Highlights */}
             <div className="flex flex-wrap gap-2.5 pt-1">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5 font-mono-meta text-[10px] text-zinc-200 uppercase">
                 <Cpu className="h-3.5 w-3.5 text-white" />
-                <span>Frontend &amp; WebGL</span>
+                <span>Web Development</span>
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5 font-mono-meta text-[10px] text-zinc-200 uppercase">
                 <Code2 className="h-3.5 w-3.5 text-white" />

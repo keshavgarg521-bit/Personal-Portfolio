@@ -76,12 +76,12 @@ export function ExperienceSection() {
                 04 {"//"} EXPERIENCE &amp; LEADERSHIP
               </p>
               <h2 className="font-display text-3xl font-semibold tracking-tight text-white md:text-5xl">
-                Leadership &amp; campus execution.
+                Leadership &amp; campus roles.
               </h2>
               <p className="mt-4 max-w-md text-sm leading-relaxed text-[#D4D4D8] md:text-base">
-                Coordinating campus placement drives with HR teams at CDC MAIT
-                while leading DSA mentorship and Codeforces contests as
-                Technical Head of Mindflare. Click any role to inspect details.
+                Coordinating placement communication with HR teams at CDC MAIT
+                while organizing DSA and competitive programming activities as
+                Technical Head of Mindflare. Click any role to view details.
               </p>
 
               {/* Animated Leadership Telemetry Card */}
@@ -95,7 +95,7 @@ export function ExperienceSection() {
                       <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
                     </span>
                     <span className="font-mono-meta text-[10px] text-zinc-300 uppercase">
-                      LIVE LEADERSHIP ROLES
+                      ACTIVE CAMPUS ROLES
                     </span>
                   </div>
                   <Activity className="h-3.5 w-3.5 text-zinc-400" />
@@ -111,7 +111,7 @@ export function ExperienceSection() {
                       CDC MAIT
                     </p>
                     <p className="font-mono-meta mt-1 text-[10px] text-[#A1A1AA] uppercase">
-                      HR &amp; Placement Outreach
+                      HR &amp; Placement Coordination
                     </p>
                   </motion.div>
                   <motion.div
@@ -123,7 +123,7 @@ export function ExperienceSection() {
                       Mindflare
                     </p>
                     <p className="font-mono-meta mt-1 text-[10px] text-[#A1A1AA] uppercase">
-                      Technical Head &bull; DSA
+                      Technical Head &bull; Mindflare
                     </p>
                   </motion.div>
                 </div>
