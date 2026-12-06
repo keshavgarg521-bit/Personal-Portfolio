@@ -16,7 +16,10 @@ import {
   Users,
 } from "lucide-react";
 import { PERSONAL_INFO } from "@/data/portfolio";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import {
+  SpotlightCard,
+  type SpotlightAccent,
+} from "@/components/ui/SpotlightCard";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import styles from "./AboutSection.module.scss";
@@ -74,6 +77,7 @@ const CONSOLE_TABS = [
 const STAT_CARDS: {
   id: string;
   label: string;
+  accent: SpotlightAccent;
   icon: React.ComponentType<{ className?: string }>;
   valueType: "counter" | "text";
   counterValue?: number;
@@ -84,6 +88,7 @@ const STAT_CARDS: {
   {
     id: "dsa",
     label: "DSA SOLVED",
+    accent: "platinum",
     icon: Code2,
     valueType: "counter",
     counterValue: 720,
@@ -93,6 +98,7 @@ const STAT_CARDS: {
   {
     id: "hackathons",
     label: "HACKATHONS",
+    accent: "slate",
     icon: Trophy,
     valueType: "counter",
     counterValue: 10,
@@ -102,6 +108,7 @@ const STAT_CARDS: {
   {
     id: "college",
     label: "MAIT DELHI",
+    accent: "graphite",
     icon: GraduationCap,
     valueType: "text",
     textValue: "CSE-AIML '29",
@@ -110,6 +117,7 @@ const STAT_CARDS: {
   {
     id: "leadership",
     label: "LEADERSHIP",
+    accent: "default",
     icon: Users,
     valueType: "text",
     textValue: "Mindflare & CDC",
@@ -247,7 +255,7 @@ export function AboutSection() {
             transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-6"
           >
-            <SpotlightCard className="p-6 md:p-7">
+            <SpotlightCard accent="slate" className="p-6 md:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -346,7 +354,7 @@ export function AboutSection() {
                   ease: [0.16, 1, 0.3, 1],
                 }}
               >
-                <SpotlightCard className="h-full p-6">
+                <SpotlightCard accent={card.accent} className="h-full p-6">
                   <div className="flex items-center justify-between gap-3">
                     <p className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
                       {card.label}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -8,7 +9,10 @@ import { useGSAP } from "@gsap/react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Layers } from "lucide-react";
 import { FEATURED_PROJECTS, type ProjectItem } from "@/data/portfolio";
 import { GitHubIcon } from "@/components/ui/BrandIcons";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import {
+  SpotlightCard,
+  type SpotlightAccent,
+} from "@/components/ui/SpotlightCard";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { ProjectModal } from "./ProjectModal";
 import styles from "./ProjectsSection.module.scss";
@@ -34,6 +38,7 @@ const HACKATHON_PROJECTS = FEATURED_PROJECTS.filter((p) =>
 function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState(false);
+  const [hasHovered, setHasHovered] = useState(false);
   const [pos, setPos] = useState({ x: 180, y: 110 });
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -60,11 +65,12 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
         <span className="shrink-0 text-white">{project.previewMeta.status}</span>
       </div>
 
-      {/* Razorpay-inspired frosted blue-blur base -> cursor spotlight reveals full-color sharp spot */}
+      {/* Frosted blue-blur base -> cursor spotlight reveals full-color sharp spot */}
       <div
         ref={boxRef}
         onPointerEnter={(e) => {
           handlePointerMove(e);
+          setHasHovered(true);
           setHovered(true);
         }}
         onPointerMove={handlePointerMove}
@@ -72,12 +78,13 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
         className="relative aspect-[16/10] w-full cursor-crosshair overflow-hidden rounded-lg border border-white/12 bg-[#040814]"
       >
         {/* Base Frosted Blur + Cool Blue Format */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={project.thumbnail}
           alt={`${project.title} preview`}
+          fill
+          sizes="(max-width: 1024px) 92vw, 420px"
           loading="lazy"
-          className="h-full w-full scale-[1.03] object-cover object-top blur-[5px] grayscale-[0.35] contrast-[1.08] brightness-[0.76]"
+          className="scale-[1.03] object-cover object-top blur-[5px] grayscale-[0.35] contrast-[1.08] brightness-[0.76]"
         />
         <div
           aria-hidden="true"
@@ -88,23 +95,26 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712]/70 via-[#0A1F44]/25 to-[#030712]/30"
         />
 
-        {/* Sharp Full-Color Spot Reveal at Pointer Position */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-opacity duration-200"
-          style={{
-            opacity: hovered ? 1 : 0,
-            maskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
-            WebkitMaskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={project.thumbnail}
-            alt=""
-            className="h-full w-full object-cover object-top"
-          />
-        </div>
+        {/* Sharp Full-Color Spot Reveal mounted on first hover */}
+        {hasHovered ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+            style={{
+              opacity: hovered ? 1 : 0,
+              maskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
+              WebkitMaskImage: `radial-gradient(circle 135px at ${pos.x}px ${pos.y}px, black 42%, rgba(0, 0, 0, 0.4) 72%, transparent 100%)`,
+            }}
+          >
+            <Image
+              src={project.thumbnail}
+              alt=""
+              fill
+              sizes="(max-width: 1024px) 92vw, 420px"
+              className="object-cover object-top"
+            />
+          </div>
+        ) : null}
 
         {/* Subtle glowing cursor focus ring */}
         <div
@@ -127,6 +137,14 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
   );
 }
 
+const PROJECT_ACCENT_MAP: Record<ProjectItem["visualTheme"], SpotlightAccent> = {
+  obsidian: "platinum",
+  cobalt: "slate",
+  amber: "default",
+  emerald: "graphite",
+  crimson: "slate",
+};
+
 function ProjectCardSlide({
   project,
   isDesktop,
@@ -146,7 +164,10 @@ function ProjectCardSlide({
           : "w-full"
       }
     >
-      <SpotlightCard className="h-full p-5 md:p-6">
+      <SpotlightCard
+        accent={PROJECT_ACCENT_MAP[project.visualTheme]}
+        className="h-full p-5 md:p-6"
+      >
         <div className="grid h-full grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <ProjectThumbnailPreview project={project} />

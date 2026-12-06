@@ -34,38 +34,23 @@ export function HeroSection({ totalSolved }: { totalSolved: number }) {
 
       <div className={styles.inner}>
         {/* Availability Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-3.5 py-1 backdrop-blur-md"
-        >
+        <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-3.5 py-1 backdrop-blur-md">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white shadow-[0_0_8px_#fff]" />
           <span className="font-mono-meta text-[10px] text-white uppercase">
             {PERSONAL_INFO.availability}
           </span>
-        </motion.div>
+        </div>
 
-        {/* Centered Top Portrait with Seamless Blend & WebGL Break-Apart on Scroll */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.94 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.65, delay: 0.18 }}
-          className="my-0.5"
-        >
+        {/* Centered Top Portrait with Seamless Blend & Lazy WebGL Break-Apart on Scroll */}
+        <div className="my-0.5">
           <PortraitBreakCanvas />
-        </motion.div>
+        </div>
 
         {/* Crisp Name, Dynamic Role & Value Prop Fitting Cleanly Above Fold */}
         <div className="mt-1 max-w-3xl">
-          <motion.h1
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.25 }}
-            className={styles.heroTitle}
-          >
+          <h1 className={styles.heroTitle}>
             {PERSONAL_INFO.name}
-          </motion.h1>
+          </h1>
 
           <div className="mt-2 flex h-7 items-center justify-center overflow-hidden">
             <AnimatePresence mode="wait">
@@ -82,27 +67,17 @@ export function HeroSection({ totalSolved }: { totalSolved: number }) {
             </AnimatePresence>
           </div>
 
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.35 }}
-            className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-[#D4D4D8] md:text-sm"
-          >
+          <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-[#D4D4D8] md:text-sm">
             CSE-AIML @ MAIT Delhi (&apos;29) &bull; React.js, JavaScript &amp;
             Tailwind CSS &bull;{" "}
             <span className="font-semibold text-white">
               {totalSolved}+ DSA Solved
             </span>
-          </motion.p>
+          </p>
         </div>
 
         {/* High-Contrast CTA Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.65, delay: 0.44 }}
-          className="mt-5 flex flex-wrap items-center justify-center gap-3"
-        >
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <MagneticButton>
             <button
               type="button"
@@ -134,14 +109,11 @@ export function HeroSection({ totalSolved }: { totalSolved: number }) {
             <Mail className="h-3.5 w-3.5 text-white" />
             <span>Contact</span>
           </a>
-        </motion.div>
+        </div>
 
-        <motion.button
+        <button
           type="button"
           onClick={() => scrollTo("#about", -84)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.65, delay: 0.56 }}
           className="mt-5 inline-flex flex-col items-center gap-1.5 font-mono-meta text-[9px] tracking-[0.22em] text-[#A1A1AA] uppercase transition-colors hover:text-white"
         >
           <span>Scroll to break portrait</span>
@@ -150,7 +122,7 @@ export function HeroSection({ totalSolved }: { totalSolved: number }) {
             transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
             className="h-4 w-[1px] bg-gradient-to-b from-white via-zinc-400 to-transparent"
           />
-        </motion.button>
+        </button>
       </div>
     </section>
   );

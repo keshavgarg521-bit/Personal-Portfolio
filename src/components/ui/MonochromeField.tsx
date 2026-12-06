@@ -22,26 +22,32 @@ export function MonochromeField() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const isMobile = window.innerWidth < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let disposed = false;
+    let rafId = 0;
+    let startTimer = 0;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const isMobile = width < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
     const resize = () => {
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${window.innerHeight}px`;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
 
-    const count = isMobile ? 35 : 75;
+    const count = isMobile ? 24 : 55;
     const stars: Star[] = Array.from({ length: count }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      vx: (Math.random() - 0.5) * 0.22,
-      vy: (Math.random() - 0.5) * 0.22,
-      r: 0.7 + Math.random() * 1.4,
-      alpha: 0.18 + Math.random() * 0.45,
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.2,
+      vy: (Math.random() - 0.5) * 0.2,
+      r: 0.7 + Math.random() * 1.3,
+      alpha: 0.16 + Math.random() * 0.42,
     }));
 
     const mouse = { x: -9999, y: -9999 };
@@ -49,17 +55,18 @@ export function MonochromeField() {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
     };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("resize", resize, { passive: true });
-
-    let rafId = 0;
 
     const draw = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      ctx.clearRect(0, 0, w, h);
+      if (disposed) return;
+      if (document.hidden) {
+        if (motionEnabled) {
+          rafId = window.requestAnimationFrame(draw);
+        }
+        return;
+      }
 
-      // Subtle mouse radial chrome aura
+      ctx.clearRect(0, 0, width, height);
+
       if (mouse.x > 0 && mouse.y > 0) {
         const grad = ctx.createRadialGradient(
           mouse.x,
@@ -67,12 +74,12 @@ export function MonochromeField() {
           0,
           mouse.x,
           mouse.y,
-          280
+          260
         );
-        grad.addColorStop(0, "rgba(255, 255, 255, 0.055)");
+        grad.addColorStop(0, "rgba(255, 255, 255, 0.05)");
         grad.addColorStop(1, "rgba(255, 255, 255, 0)");
         ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(0, 0, width, height);
       }
 
       for (let i = 0; i < stars.length; i++) {
@@ -80,10 +87,10 @@ export function MonochromeField() {
         if (motionEnabled) {
           s.x += s.vx;
           s.y += s.vy;
-          if (s.x < 0) s.x = w;
-          if (s.x > w) s.x = 0;
-          if (s.y < 0) s.y = h;
-          if (s.y > h) s.y = 0;
+          if (s.x < 0) s.x = width;
+          if (s.x > width) s.x = 0;
+          if (s.y < 0) s.y = height;
+          if (s.y > height) s.y = 0;
         }
 
         ctx.beginPath();
@@ -91,15 +98,19 @@ export function MonochromeField() {
         ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
         ctx.fill();
 
-        // Connect subtle silver constellation lines near cursor
-        const dm = Math.hypot(s.x - mouse.x, s.y - mouse.y);
-        if (dm < 170) {
-          ctx.beginPath();
-          ctx.moveTo(s.x, s.y);
-          ctx.lineTo(mouse.x, mouse.y);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - dm / 170) * 0.14})`;
-          ctx.lineWidth = 0.6;
-          ctx.stroke();
+        if (mouse.x > 0) {
+          const dx = s.x - mouse.x;
+          const dy = s.y - mouse.y;
+          const dmSq = dx * dx + dy * dy;
+          if (dmSq < 25600) {
+            const dm = Math.sqrt(dmSq);
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - dm / 160) * 0.13})`;
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+          }
         }
       }
 
@@ -108,9 +119,20 @@ export function MonochromeField() {
       }
     };
 
-    draw();
+    const boot = () => {
+      if (disposed) return;
+      resize();
+      window.addEventListener("pointermove", onMove, { passive: true });
+      window.addEventListener("resize", resize, { passive: true });
+      draw();
+    };
+
+    // Defer ambient starfield until after initial paint
+    startTimer = window.setTimeout(boot, 120);
 
     return () => {
+      disposed = true;
+      window.clearTimeout(startTimer);
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", resize);

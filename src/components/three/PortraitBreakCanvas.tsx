@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import { PERSONAL_INFO } from "@/data/portfolio";
@@ -33,13 +33,11 @@ const VERTEX_SHADER = /* glsl */ `
     vUv = aUvRect.xy + uv * aUvRect.zw;
     vFullV = vUv.y;
 
-    // Outer silhouette & bottom edge tiles peel slightly before the face center
     float delay = (1.0 - aSeed.w) * 0.22 + aSeed.z * 0.14;
     float p = clamp((uBreak - delay) / max(1.0 - delay, 0.001), 0.0, 1.0);
     float ease = p * p * (3.0 - 2.0 * p);
     vLocalBreak = p;
 
-    // Slight overlap at rest (1.03) -> crisp square gaps as it fractures (0.84)
     float tileScale = mix(1.03, 0.84, smoothstep(0.0, 0.28, p));
     vec3 localPos = vec3(position.xy * tileScale, 0.0);
 
@@ -64,7 +62,6 @@ const VERTEX_SHADER = /* glsl */ `
     center.y += cos(uTime * 1.15 + aSeed.x * 6.2831) * 10.0 * ease;
     center.z += sin(uTime * 1.1 + aSeed.z * 6.2831) * 14.0 * ease;
 
-    // Cursor repulsion in CSS pixel space
     float dPtr = distance(center.xy, uPointer);
     vec2 pushDir = normalize(center.xy - uPointer + vec2(0.001));
     float ptrForce = exp(-dPtr / 95.0) * (24.0 + 36.0 * ease);
@@ -90,15 +87,12 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec4 tex = texture2D(uTexture, vUv);
     if (tex.a < 0.06) discard;
 
-    // Match bottom-edge fade of the crisp portrait
     float bottomFade = smoothstep(0.0, 0.09, vFullV);
 
-    // Physical studio key-light shading as square tiles tilt in 3D
     vec3 n = normalize(vNormal);
     float facing = abs(dot(n, normalize(vec3(0.25, 0.45, 1.0))));
     float shade = mix(0.66, 1.16, facing);
 
-    // Subtle crisp edge highlight on tumbling square shards
     float edgeDist = min(
       min(vQuadUv.x, 1.0 - vQuadUv.x),
       min(vQuadUv.y, 1.0 - vQuadUv.y)
@@ -136,318 +130,374 @@ export function PortraitBreakCanvas() {
       return;
     }
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch {
-      return;
-    }
-
-    const isMobile = window.innerWidth < 768;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
-    renderer.setPixelRatio(dpr);
-
-    const getStageSize = () => ({
-      w: Math.min(window.innerWidth, 1200),
-      h: Math.min(Math.max(window.innerHeight * 1.15, 640), 860),
-    });
-
-    const stage = getStageSize();
-    host.style.width = `${stage.w}px`;
-    host.style.height = `${stage.h}px`;
-    renderer.setSize(stage.w, stage.h);
-    host.appendChild(renderer.domElement);
-
-    const cameraZ = 900;
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      (2 * Math.atan(stage.h / (2 * cameraZ)) * 180) / Math.PI,
-      stage.w / stage.h,
-      10,
-      3000
-    );
-    camera.position.set(0, 0, cameraZ);
-
-    const baseW = Math.max(wrap.offsetWidth, 180);
-    const baseH = Math.max(wrap.offsetHeight, 210);
-
-    let instancedMesh: THREE.InstancedMesh | null = null;
-    let tileGeo: THREE.PlaneGeometry | null = null;
-    let mat: THREE.ShaderMaterial | null = null;
-    let canvasTexture: THREE.CanvasTexture | null = null;
     let disposed = false;
+    let started = false;
+    let cleanupWebGL: (() => void) | null = null;
 
-    const uniforms = {
-      uTexture: { value: null as THREE.Texture | null },
-      uBreak: { value: 0 },
-      uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2(9999, 9999) },
-      uSize: { value: new THREE.Vector2(baseW, baseH) },
-    };
+    const initWebGL = async () => {
+      if (started || disposed) return;
+      started = true;
 
-    // Load transparent PNG cutout & build pixel-exact square tile mosaic (foreground only)
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-    img.src = PERSONAL_INFO.photoCutout;
-    img.onload = () => {
+      const THREE = await import("three");
       if (disposed) return;
 
-      // Render onto an offscreen canvas with exact `object-cover object-top` framing
-      const texScale = 2;
-      const texW = Math.round(baseW * texScale);
-      const texH = Math.round(baseH * texScale);
-      const offscreen = document.createElement("canvas");
-      offscreen.width = texW;
-      offscreen.height = texH;
-      const ctx = offscreen.getContext("2d", { willReadFrequently: true });
-      if (!ctx) return;
-
-      const imgAspect = img.naturalWidth / Math.max(img.naturalHeight, 1);
-      const boxAspect = texW / texH;
-      let sx = 0;
-      let sy = 0;
-      let sw = img.naturalWidth;
-      let sh = img.naturalHeight;
-
-      if (imgAspect > boxAspect) {
-        sw = img.naturalHeight * boxAspect;
-        sx = (img.naturalWidth - sw) * 0.5;
-      } else {
-        sh = img.naturalWidth / boxAspect;
-        sy = 0; // object-top alignment
+      let renderer: import("three").WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          alpha: true,
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+      } catch {
+        return;
       }
 
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, texW, texH);
-      const pixelData = ctx.getImageData(0, 0, texW, texH).data;
+      const isMobile = window.innerWidth < 768;
+      const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75);
+      renderer.setPixelRatio(dpr);
 
-      canvasTexture = new THREE.CanvasTexture(offscreen);
-      canvasTexture.minFilter = THREE.LinearFilter;
-      canvasTexture.magFilter = THREE.LinearFilter;
-      canvasTexture.colorSpace = THREE.SRGBColorSpace;
-      uniforms.uTexture.value = canvasTexture;
-
-      // Square grid matching exact CSS pixel aspect (zero background box)
-      const targetTilePx = isMobile ? 4.0 : 3.2;
-      const cols = Math.max(24, Math.round(baseW / targetTilePx));
-      const rows = Math.max(28, Math.round(baseH / targetTilePx));
-      const tileW = baseW / cols;
-      const tileH = baseH / rows;
-
-      // First pass: identify foreground cells by sampling alpha
-      const activeMask = new Uint8Array(cols * rows);
-      const cellAlphas: number[] = [];
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const x0 = Math.floor((c / cols) * texW);
-          const x1 = Math.min(texW, Math.ceil(((c + 1) / cols) * texW));
-          const y0 = Math.floor((r / rows) * texH);
-          const y1 = Math.min(texH, Math.ceil(((r + 1) / rows) * texH));
-
-          let alphaSum = 0;
-          let samples = 0;
-          for (let py = y0; py < y1; py++) {
-            for (let px = x0; px < x1; px++) {
-              alphaSum += pixelData[(py * texW + px) * 4 + 3];
-              samples++;
-            }
-          }
-          const avgAlpha = samples > 0 ? alphaSum / (samples * 255) : 0;
-          if (avgAlpha >= 0.12) {
-            activeMask[r * cols + c] = 1;
-            cellAlphas.push(avgAlpha);
-          }
-        }
-      }
-
-      const activeCount = cellAlphas.length;
-      if (activeCount === 0) return;
-
-      const origins = new Float32Array(activeCount * 3);
-      const uvRects = new Float32Array(activeCount * 4);
-      const seeds = new Float32Array(activeCount * 4);
-
-      let idx = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          if (!activeMask[r * cols + c]) continue;
-
-          // Edge proximity check (2-ring neighborhood) so outer edges peel slightly earlier
-          let borderDist = 1.0;
-          for (let dr = -2; dr <= 2; dr++) {
-            for (let dc = -2; dc <= 2; dc++) {
-              const nr = r + dr;
-              const nc = c + dc;
-              if (
-                nr < 0 ||
-                nr >= rows ||
-                nc < 0 ||
-                nc >= cols ||
-                !activeMask[nr * cols + nc]
-              ) {
-                const dist = Math.hypot(dr, dc) / 2.83;
-                if (dist < borderDist) borderDist = dist;
-              }
-            }
-          }
-
-          origins[idx * 3] = (c + 0.5) * tileW - baseW * 0.5;
-          origins[idx * 3 + 1] = baseH * 0.5 - (r + 0.5) * tileH;
-          origins[idx * 3 + 2] = 0;
-
-          uvRects[idx * 4] = c / cols;
-          uvRects[idx * 4 + 1] = 1.0 - (r + 1) / rows;
-          uvRects[idx * 4 + 2] = 1.0 / cols;
-          uvRects[idx * 4 + 3] = 1.0 / rows;
-
-          seeds[idx * 4] = (Math.random() - 0.5) * 2.0;
-          seeds[idx * 4 + 1] = (Math.random() - 0.5) * 2.0;
-          seeds[idx * 4 + 2] = Math.random();
-          seeds[idx * 4 + 3] = borderDist;
-
-          idx++;
-        }
-      }
-
-      tileGeo = new THREE.PlaneGeometry(tileW, tileH);
-      tileGeo.setAttribute(
-        "aOrigin",
-        new THREE.InstancedBufferAttribute(origins, 3)
-      );
-      tileGeo.setAttribute(
-        "aUvRect",
-        new THREE.InstancedBufferAttribute(uvRects, 4)
-      );
-      tileGeo.setAttribute(
-        "aSeed",
-        new THREE.InstancedBufferAttribute(seeds, 4)
-      );
-
-      mat = new THREE.ShaderMaterial({
-        vertexShader: VERTEX_SHADER,
-        fragmentShader: FRAGMENT_SHADER,
-        uniforms,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.NormalBlending,
+      const getStageSize = () => ({
+        w: Math.min(window.innerWidth, 1200),
+        h: Math.min(Math.max(window.innerHeight * 1.15, 640), 860),
       });
 
-      instancedMesh = new THREE.InstancedMesh(tileGeo, mat, activeCount);
-      instancedMesh.frustumCulled = false;
+      const stage = getStageSize();
+      host.style.width = `${stage.w}px`;
+      host.style.height = `${stage.h}px`;
+      renderer.setSize(stage.w, stage.h);
+      host.appendChild(renderer.domElement);
 
-      const identity = new THREE.Matrix4();
-      for (let i = 0; i < activeCount; i++) {
-        instancedMesh.setMatrixAt(i, identity);
-      }
-      instancedMesh.instanceMatrix.needsUpdate = true;
+      const cameraZ = 900;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        (2 * Math.atan(stage.h / (2 * cameraZ)) * 180) / Math.PI,
+        stage.w / stage.h,
+        10,
+        3000
+      );
+      camera.position.set(0, 0, cameraZ);
 
-      scene.add(instancedMesh);
-    };
+      const baseW = Math.max(wrap.offsetWidth, 180);
+      const baseH = Math.max(wrap.offsetHeight, 210);
 
-    const pointer = { x: 9999, y: 9999, tx: 9999, ty: 9999 };
-    const onMove = (e: PointerEvent) => {
-      const rect = wrap.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      const dx = e.clientX - cx;
-      const dy = -(e.clientY - cy);
-      if (Math.abs(dx) < rect.width * 1.4 && Math.abs(dy) < rect.height * 1.4) {
-        pointer.tx = dx;
-        pointer.ty = dy;
-      } else {
-        pointer.tx = 9999;
-        pointer.ty = 9999;
-      }
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
+      let instancedMesh: import("three").InstancedMesh | null = null;
+      let tileGeo: import("three").PlaneGeometry | null = null;
+      let mat: import("three").ShaderMaterial | null = null;
+      let canvasTexture: import("three").CanvasTexture | null = null;
 
-    const onResize = () => {
-      const next = getStageSize();
-      host.style.width = `${next.w}px`;
-      host.style.height = `${next.h}px`;
-      camera.fov = (2 * Math.atan(next.h / (2 * cameraZ)) * 180) / Math.PI;
-      camera.aspect = next.w / next.h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(next.w, next.h);
+      const uniforms = {
+        uTexture: { value: null as import("three").Texture | null },
+        uBreak: { value: Math.min(Math.max(window.scrollY / 440, 0), 1) },
+        uTime: { value: 0 },
+        uPointer: { value: new THREE.Vector2(9999, 9999) },
+        uSize: { value: new THREE.Vector2(baseW, baseH) },
+      };
 
-      if (instancedMesh) {
-        instancedMesh.scale.set(
-          Math.max(wrap.offsetWidth, 1) / baseW,
-          Math.max(wrap.offsetHeight, 1) / baseH,
-          1
+      const img = new window.Image();
+      img.crossOrigin = "anonymous";
+      img.src = PERSONAL_INFO.photoCutout;
+      img.onload = () => {
+        if (disposed) return;
+
+        const texScale = isMobile ? 1.5 : 2;
+        const texW = Math.round(baseW * texScale);
+        const texH = Math.round(baseH * texScale);
+        const offscreen = document.createElement("canvas");
+        offscreen.width = texW;
+        offscreen.height = texH;
+        const ctx = offscreen.getContext("2d", { willReadFrequently: true });
+        if (!ctx) return;
+
+        const imgAspect = img.naturalWidth / Math.max(img.naturalHeight, 1);
+        const boxAspect = texW / texH;
+        let sx = 0;
+        const sy = 0;
+        let sw = img.naturalWidth;
+        let sh = img.naturalHeight;
+
+        if (imgAspect > boxAspect) {
+          sw = img.naturalHeight * boxAspect;
+          sx = (img.naturalWidth - sw) * 0.5;
+        } else {
+          sh = img.naturalWidth / boxAspect;
+        }
+
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, texW, texH);
+        const pixelData = ctx.getImageData(0, 0, texW, texH).data;
+
+        canvasTexture = new THREE.CanvasTexture(offscreen);
+        canvasTexture.minFilter = THREE.LinearFilter;
+        canvasTexture.magFilter = THREE.LinearFilter;
+        canvasTexture.colorSpace = THREE.SRGBColorSpace;
+        uniforms.uTexture.value = canvasTexture;
+
+        const targetTilePx = isMobile ? 5.2 : 4.0;
+        const cols = Math.max(22, Math.round(baseW / targetTilePx));
+        const rows = Math.max(26, Math.round(baseH / targetTilePx));
+        const tileW = baseW / cols;
+        const tileH = baseH / rows;
+
+        const activeMask = new Uint8Array(cols * rows);
+        let activeCount = 0;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x0 = Math.floor((c / cols) * texW);
+            const x1 = Math.min(texW, Math.ceil(((c + 1) / cols) * texW));
+            const y0 = Math.floor((r / rows) * texH);
+            const y1 = Math.min(texH, Math.ceil(((r + 1) / rows) * texH));
+
+            let alphaSum = 0;
+            let samples = 0;
+            for (let py = y0; py < y1; py++) {
+              for (let px = x0; px < x1; px++) {
+                alphaSum += pixelData[(py * texW + px) * 4 + 3];
+                samples++;
+              }
+            }
+            const avgAlpha = samples > 0 ? alphaSum / (samples * 255) : 0;
+            if (avgAlpha >= 0.12) {
+              activeMask[r * cols + c] = 1;
+              activeCount++;
+            }
+          }
+        }
+
+        if (activeCount === 0) return;
+
+        const origins = new Float32Array(activeCount * 3);
+        const uvRects = new Float32Array(activeCount * 4);
+        const seeds = new Float32Array(activeCount * 4);
+
+        let idx = 0;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (!activeMask[r * cols + c]) continue;
+
+            let borderDist = 1.0;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (
+                  nr < 0 ||
+                  nr >= rows ||
+                  nc < 0 ||
+                  nc >= cols ||
+                  !activeMask[nr * cols + nc]
+                ) {
+                  const dist = Math.hypot(dr, dc) / 2.83;
+                  if (dist < borderDist) borderDist = dist;
+                }
+              }
+            }
+
+            origins[idx * 3] = (c + 0.5) * tileW - baseW * 0.5;
+            origins[idx * 3 + 1] = baseH * 0.5 - (r + 0.5) * tileH;
+            origins[idx * 3 + 2] = 0;
+
+            uvRects[idx * 4] = c / cols;
+            uvRects[idx * 4 + 1] = 1.0 - (r + 1) / rows;
+            uvRects[idx * 4 + 2] = 1.0 / cols;
+            uvRects[idx * 4 + 3] = 1.0 / rows;
+
+            seeds[idx * 4] = (Math.random() - 0.5) * 2.0;
+            seeds[idx * 4 + 1] = (Math.random() - 0.5) * 2.0;
+            seeds[idx * 4 + 2] = Math.random();
+            seeds[idx * 4 + 3] = borderDist;
+
+            idx++;
+          }
+        }
+
+        tileGeo = new THREE.PlaneGeometry(tileW, tileH);
+        tileGeo.setAttribute(
+          "aOrigin",
+          new THREE.InstancedBufferAttribute(origins, 3)
         );
+        tileGeo.setAttribute(
+          "aUvRect",
+          new THREE.InstancedBufferAttribute(uvRects, 4)
+        );
+        tileGeo.setAttribute(
+          "aSeed",
+          new THREE.InstancedBufferAttribute(seeds, 4)
+        );
+
+        mat = new THREE.ShaderMaterial({
+          vertexShader: VERTEX_SHADER,
+          fragmentShader: FRAGMENT_SHADER,
+          uniforms,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          blending: THREE.NormalBlending,
+        });
+
+        instancedMesh = new THREE.InstancedMesh(tileGeo, mat, activeCount);
+        instancedMesh.frustumCulled = false;
+
+        const identity = new THREE.Matrix4();
+        for (let i = 0; i < activeCount; i++) {
+          instancedMesh.setMatrixAt(i, identity);
+        }
+        instancedMesh.instanceMatrix.needsUpdate = true;
+
+        scene.add(instancedMesh);
+        startLoop();
+      };
+
+      const pointer = { x: 9999, y: 9999, tx: 9999, ty: 9999 };
+      const onMove = (e: PointerEvent) => {
+        const rect = wrap.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const dx = e.clientX - cx;
+        const dy = -(e.clientY - cy);
+        if (Math.abs(dx) < rect.width * 1.4 && Math.abs(dy) < rect.height * 1.4) {
+          pointer.tx = dx;
+          pointer.ty = dy;
+        } else {
+          pointer.tx = 9999;
+          pointer.ty = 9999;
+        }
+      };
+      window.addEventListener("pointermove", onMove, { passive: true });
+
+      const onResize = () => {
+        const next = getStageSize();
+        host.style.width = `${next.w}px`;
+        host.style.height = `${next.h}px`;
+        camera.fov = (2 * Math.atan(next.h / (2 * cameraZ)) * 180) / Math.PI;
+        camera.aspect = next.w / next.h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(next.w, next.h);
+
+        if (instancedMesh) {
+          instancedMesh.scale.set(
+            Math.max(wrap.offsetWidth, 1) / baseW,
+            Math.max(wrap.offsetHeight, 1) / baseH,
+            1
+          );
+        }
+      };
+      window.addEventListener("resize", onResize, { passive: true });
+
+      let isVisible = true;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = entry.isIntersecting;
+          if (isVisible && window.scrollY > 2) startLoop();
+        },
+        { threshold: 0.01 }
+      );
+      observer.observe(wrap);
+
+      const clock = new THREE.Clock();
+      let rafId = 0;
+      let running = false;
+
+      const animate = () => {
+        if (disposed || !isVisible || document.hidden) {
+          running = false;
+          return;
+        }
+
+        const t = clock.getElapsedTime();
+        uniforms.uTime.value = t;
+
+        pointer.x += (pointer.tx - pointer.x) * 0.14;
+        pointer.y += (pointer.ty - pointer.y) * 0.14;
+        uniforms.uPointer.value.set(pointer.x, pointer.y);
+
+        const scrollY = window.scrollY;
+        const breakVal = Math.min(Math.max(scrollY / 440, 0), 1);
+        uniforms.uBreak.value += (breakVal - uniforms.uBreak.value) * 0.22;
+
+        const smoothBreak = uniforms.uBreak.value;
+
+        if (instancedMesh) {
+          const canvasOpacity =
+            smoothBreak > 0.002 ? Math.min(smoothBreak * 40, 1) : 0;
+          host.style.opacity = String(canvasOpacity);
+        }
+        if (sharpEl) {
+          const imgOpacity =
+            1 - Math.min(Math.max((smoothBreak - 0.025) * 18, 0), 1);
+          sharpEl.style.opacity = String(imgOpacity);
+          sharpEl.style.transform = `scale(${1 + smoothBreak * 0.012})`;
+        }
+
+        if (instancedMesh && smoothBreak > 0.002) {
+          renderer.render(scene, camera);
+        }
+
+        if (breakVal <= 0.001 && smoothBreak <= 0.002) {
+          if (sharpEl) {
+            sharpEl.style.opacity = "1";
+            sharpEl.style.transform = "none";
+          }
+          host.style.opacity = "0";
+          running = false;
+          return;
+        }
+
+        rafId = window.requestAnimationFrame(animate);
+      };
+
+      const startLoop = () => {
+        if (running || disposed) return;
+        running = true;
+        rafId = window.requestAnimationFrame(animate);
+      };
+
+      const onScrollWake = () => {
+        if (window.scrollY > 2 && isVisible) {
+          startLoop();
+        }
+      };
+      window.addEventListener("scroll", onScrollWake, { passive: true });
+
+      cleanupWebGL = () => {
+        window.cancelAnimationFrame(rafId);
+        window.removeEventListener("scroll", onScrollWake);
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("resize", onResize);
+        observer.disconnect();
+
+        tileGeo?.dispose();
+        mat?.dispose();
+        canvasTexture?.dispose();
+        renderer.dispose();
+        if (renderer.domElement.parentNode === host) {
+          host.removeChild(renderer.domElement);
+        }
+        host.style.opacity = "0";
+      };
+    };
+
+    // Defer Three.js download & mosaic compilation until first scroll or portrait interaction
+    const triggerInit = () => {
+      if (window.scrollY > 2) {
+        void initWebGL();
       }
     };
-    window.addEventListener("resize", onResize, { passive: true });
-
-    let isVisible = true;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        isVisible = entry.isIntersecting;
-      },
-      { threshold: 0.01 }
-    );
-    observer.observe(wrap);
-
-    const clock = new THREE.Clock();
-    let rafId = 0;
-
-    const animate = () => {
-      rafId = window.requestAnimationFrame(animate);
-      if (!isVisible || document.hidden) return;
-
-      const t = clock.getElapsedTime();
-      uniforms.uTime.value = t;
-
-      pointer.x += (pointer.tx - pointer.x) * 0.14;
-      pointer.y += (pointer.ty - pointer.y) * 0.14;
-      uniforms.uPointer.value.set(pointer.x, pointer.y);
-
-      const scrollY = window.scrollY;
-      const breakVal = Math.min(Math.max(scrollY / 440, 0), 1);
-      uniforms.uBreak.value += (breakVal - uniforms.uBreak.value) * 0.22;
-
-      const smoothBreak = uniforms.uBreak.value;
-
-      if (instancedMesh) {
-        const canvasOpacity =
-          smoothBreak > 0.002 ? Math.min(smoothBreak * 40, 1) : 0;
-        host.style.opacity = String(canvasOpacity);
-      }
-      if (sharpEl) {
-        const imgOpacity =
-          1 - Math.min(Math.max((smoothBreak - 0.025) * 18, 0), 1);
-        sharpEl.style.opacity = String(imgOpacity);
-        sharpEl.style.transform = `scale(${1 + smoothBreak * 0.012})`;
-      }
-
-      if (instancedMesh && smoothBreak > 0.002) {
-        renderer.render(scene, camera);
-      }
+    const triggerOnPointer = () => {
+      void initWebGL();
     };
 
-    animate();
+    if (window.scrollY > 2) {
+      void initWebGL();
+    } else {
+      window.addEventListener("scroll", triggerInit, { passive: true });
+      wrap.addEventListener("pointerenter", triggerOnPointer, { passive: true });
+    }
 
     return () => {
       disposed = true;
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("resize", onResize);
-      observer.disconnect();
-
-      tileGeo?.dispose();
-      mat?.dispose();
-      canvasTexture?.dispose();
-      renderer.dispose();
-      if (renderer.domElement.parentNode === host) {
-        host.removeChild(renderer.domElement);
-      }
-      host.style.opacity = "0";
+      window.removeEventListener("scroll", triggerInit);
+      wrap.removeEventListener("pointerenter", triggerOnPointer);
+      cleanupWebGL?.();
     };
   }, [motionEnabled]);
 
@@ -469,13 +519,13 @@ export function PortraitBreakCanvas() {
       style={{ transformStyle: "preserve-3d" }}
       className="relative mx-auto flex h-[210px] w-[180px] items-center justify-center sm:h-[245px] sm:w-[210px] md:h-[280px] md:w-[240px]"
     >
-      {/* Wide, subtle atmospheric studio backlight — no box or tight halo */}
+      {/* Wide, subtle atmospheric studio backlight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -inset-16 rounded-full bg-radial from-white/[0.08] via-white/[0.02] to-transparent blur-3xl"
       />
 
-      {/* True transparent PNG cutout showing only face, hair, and shirt/body */}
+      {/* Optimized Next.js Image cutout for instant LCP */}
       <div
         ref={sharpImgRef}
         className="relative z-10 h-full w-full"
@@ -486,12 +536,13 @@ export function PortraitBreakCanvas() {
             "linear-gradient(to bottom, black 88%, transparent 100%)",
         }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src={PERSONAL_INFO.photoCutout}
           alt="Keshav Garg — Frontend Developer"
-          loading="eager"
-          decoding="sync"
+          width={240}
+          height={280}
+          priority
+          sizes="(max-width: 640px) 180px, (max-width: 768px) 210px, 240px"
           className="h-full w-full object-contain object-bottom contrast-[1.05]"
         />
       </div>

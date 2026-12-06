@@ -7,8 +7,18 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { Activity, Minus, Plus } from "lucide-react";
 import { EXPERIENCES } from "@/data/portfolio";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import {
+  SpotlightCard,
+  type SpotlightAccent,
+} from "@/components/ui/SpotlightCard";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
+
+const EXP_ACCENTS: SpotlightAccent[] = [
+  "platinum",
+  "slate",
+  "graphite",
+  "default",
+];
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -75,7 +85,7 @@ export function ExperienceSection() {
               </p>
 
               {/* Animated Leadership Telemetry Card */}
-              <SpotlightCard className="mt-8 p-6">
+              <SpotlightCard accent="platinum" className="mt-8 p-6">
                 <div className="mb-4 flex items-center justify-between border-b border-white/10 pb-3">
                   <div className="flex items-center gap-2">
                     <span className="relative flex h-2.5 w-2.5">
@@ -204,6 +214,7 @@ export function ExperienceSection() {
                     </span>
 
                     <SpotlightCard
+                      accent={EXP_ACCENTS[idx % EXP_ACCENTS.length]}
                       className={`p-6 transition-all duration-300 ${
                         isOpen ? "border-white/30 bg-[#0D0D11]/95" : ""
                       }`}

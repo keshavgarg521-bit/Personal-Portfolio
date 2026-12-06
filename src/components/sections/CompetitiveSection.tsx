@@ -6,8 +6,20 @@ import { ArrowUpRight } from "lucide-react";
 import { ACHIEVEMENTS, PERSONAL_INFO } from "@/data/portfolio";
 import type { CodolioSummary } from "@/lib/codolio";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import {
+  SpotlightCard,
+  type SpotlightAccent,
+} from "@/components/ui/SpotlightCard";
 import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
+
+const PLATFORM_ACCENTS: SpotlightAccent[] = ["platinum", "slate", "graphite"];
+const ACH_ACCENTS: SpotlightAccent[] = [
+  "default",
+  "slate",
+  "platinum",
+  "graphite",
+  "slate",
+];
 
 const ACH_FILTERS = ["All", "Hackathon", "Competition", "Credential"] as const;
 
@@ -104,7 +116,10 @@ export function CompetitiveSection({
             transition={{ duration: 0.55 }}
             className="lg:col-span-4"
           >
-            <SpotlightCard className="flex h-full flex-col justify-between p-7">
+            <SpotlightCard
+              accent="platinum"
+              className="flex h-full flex-col justify-between p-7"
+            >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono-meta text-[10px] text-[#D4D4D8] uppercase">
@@ -161,7 +176,10 @@ export function CompetitiveSection({
                 }}
                 className="block"
               >
-                <SpotlightCard className="group flex h-full flex-col justify-between p-6">
+                <SpotlightCard
+                  accent={PLATFORM_ACCENTS[idx % PLATFORM_ACCENTS.length]}
+                  className="group flex h-full flex-col justify-between p-6"
+                >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono-meta text-[11px] text-[#E4E4E7] uppercase">
@@ -297,7 +315,10 @@ export function CompetitiveSection({
                     damping: 20,
                   }}
                 >
-                  <SpotlightCard className="h-full p-5">
+                  <SpotlightCard
+                    accent={ACH_ACCENTS[idx % ACH_ACCENTS.length]}
+                    className="h-full p-5"
+                  >
                     <span className="font-mono-meta rounded-full border border-white/18 px-2.5 py-0.5 text-[10px] text-white uppercase">
                       {ach.type}
                     </span>

@@ -4,7 +4,6 @@ import "./globals.css";
 import "@/styles/global.scss";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
 import { CustomCursor } from "@/components/ui/CustomCursor";
-import { PageLoader } from "@/components/ui/PageLoader";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { MonochromeField } from "@/components/ui/MonochromeField";
 import { PERSONAL_INFO } from "@/data/portfolio";
@@ -78,11 +77,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="bg-black text-white">
         <SmoothScrollProvider>
-          <PageLoader />
           <ScrollProgress />
           <MonochromeField />
           <CustomCursor />
-          <div className="noise-overlay" aria-hidden="true" />
           <div className="relative z-10">{children}</div>
         </SmoothScrollProvider>
       </body>

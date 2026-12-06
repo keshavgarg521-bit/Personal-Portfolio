@@ -1,13 +1,59 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { SKILL_CATEGORIES } from "@/data/portfolio";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
-import { SkillsSphere3D } from "@/components/three/SkillsSphere3D";
+import {
+  SpotlightCard,
+  type SpotlightAccent,
+} from "@/components/ui/SpotlightCard";
+
+const SkillsSphere3D = dynamic(
+  () =>
+    import("@/components/three/SkillsSphere3D").then(
+      (mod) => mod.SkillsSphere3D
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[420px]">
+        <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
+          3D ARCHITECTURE CORE
+        </span>
+      </div>
+    ),
+  }
+);
+
+const SKILL_ACCENT_MAP: Record<string, SpotlightAccent> = {
+  frontend: "platinum",
+  languages: "slate",
+  backend: "graphite",
+  tools: "default",
+  "cs-core": "slate",
+};
 
 export function SkillsSection() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const sphereHostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = sphereHostRef.current;
+    if (!el || shouldLoad3D) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad3D(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "350px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoad3D]);
 
   const visibleCategories =
     activeCategory === "all"
@@ -98,12 +144,20 @@ export function SkillsSection() {
         </motion.div>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* Left: Genuine Interactive 3D Rotating Skill Sphere */}
-          <div className="lg:sticky lg:top-28 lg:col-span-5">
-            <SkillsSphere3D
-              activeCategory={activeCategory}
-              onSelectCategory={(catId) => setActiveCategory(catId)}
-            />
+          {/* Left: Genuine Interactive 3D Rotating Skill Sphere (loaded near viewport) */}
+          <div ref={sphereHostRef} className="lg:sticky lg:top-28 lg:col-span-5">
+            {shouldLoad3D ? (
+              <SkillsSphere3D
+                activeCategory={activeCategory}
+                onSelectCategory={(catId) => setActiveCategory(catId)}
+              />
+            ) : (
+              <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[420px]">
+                <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
+                  3D ARCHITECTURE CORE
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Right: Interactive Skill Category Cards */}
@@ -119,7 +173,10 @@ export function SkillsSection() {
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.45, delay: idx * 0.04 }}
                 >
-                  <SpotlightCard className="p-6">
+                  <SpotlightCard
+                    accent={SKILL_ACCENT_MAP[cat.id] ?? "default"}
+                    className="p-6"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <div>
                         <span className="font-mono-meta text-[10px] text-[#A1A1AA]">
