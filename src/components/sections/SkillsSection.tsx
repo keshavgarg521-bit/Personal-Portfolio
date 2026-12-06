@@ -17,7 +17,7 @@ const SkillsSphere3D = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[420px]">
+      <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[430px]">
         <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
           3D ARCHITECTURE CORE
         </span>
@@ -144,7 +144,7 @@ export function SkillsSection() {
         </motion.div>
 
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* Left: Genuine Interactive 3D Rotating Skill Sphere (loaded near viewport) */}
+          {/* Left: High-Detail Liquid-Chrome 3D Sculpture */}
           <div ref={sphereHostRef} className="lg:sticky lg:top-28 lg:col-span-5">
             {shouldLoad3D ? (
               <SkillsSphere3D
@@ -152,7 +152,7 @@ export function SkillsSection() {
                 onSelectCategory={(catId) => setActiveCategory(catId)}
               />
             ) : (
-              <div className="flex h-[360px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[420px]">
+              <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-white/14 bg-radial from-white/[0.06] via-[#060608] to-black md:h-[430px]">
                 <span className="font-mono-meta text-[10px] text-[#A1A1AA] uppercase">
                   3D ARCHITECTURE CORE
                 </span>
