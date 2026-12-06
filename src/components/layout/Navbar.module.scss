@@ -1,0 +1,70 @@
+@use "../../styles/tokens" as *;
+@use "../../styles/mixins" as *;
+
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  padding: 0.95rem clamp(1.25rem, 4vw, 3.5rem);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(5, 5, 7, 0.82) 72%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.inner {
+  max-width: 1440px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.navList {
+  display: none;
+  align-items: center;
+  gap: 1.85rem;
+
+  @include respond-above($bp-lg) {
+    display: flex;
+  }
+}
+
+.navLink {
+  position: relative;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $text-muted;
+  text-decoration: none;
+  padding-block: 0.35rem;
+  transition: color 0.25s ease;
+
+  &:hover {
+    color: $text-primary;
+  }
+}
+
+.navLinkActive {
+  color: $text-primary;
+}
+
+.activeUnderline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #a1a1aa 0%, #ffffff 50%, #a1a1aa 100%);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.55);
+}

@@ -1,0 +1,27 @@
+@use "./tokens" as *;
+
+@mixin respond-above($bp) {
+  @media (min-width: $bp) {
+    @content;
+  }
+}
+
+@mixin respond-below($bp) {
+  @media (max-width: ($bp - 1px)) {
+    @content;
+  }
+}
+
+@mixin glass-panel($bg: rgba(17, 19, 24, 0.72), $border: $border-dark) {
+  background: $bg;
+  border: 1px solid $border;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+}
+
+@mixin editorial-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3.75rem);
+}

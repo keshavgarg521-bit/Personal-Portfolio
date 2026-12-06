@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Keshav Garg — Developer Portfolio
 
-## Getting Started
+Personal portfolio website for **Keshav Garg** (Frontend Developer | React.js | JavaScript | Tailwind CSS | CSE-AIML @ MAIT '29).
 
-First, run the development server:
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router, React 19, TypeScript)
+- **Styling:** SCSS Modules + Global SCSS Design Tokens + Tailwind CSS
+- **3D & WebGL:** Three.js (dynamically imported interactive liquid-chrome sculpture with WebGL fallback)
+- **Motion & Scroll:** GSAP + ScrollTrigger, Lenis Smooth Scroll, Framer Motion
+- **UI & Icons:** Radix UI (`@radix-ui/react-dialog`), Lucide React
+- **Live Data:** Server-cached Codolio API integration (`src/lib/codolio.ts`) with verified snapshot fallback
+
+## Project Structure
+
+- `src/app/` — App Router entry (`layout.tsx`, `page.tsx`, `resume/page.tsx`, `sitemap.ts`, `robots.ts`, `icon.svg`)
+- `src/components/three/` — Interactive Three.js hero sculpture and dynamic client wrapper
+- `src/components/providers/` — Unified `SmoothScrollProvider` (Lenis + GSAP ScrollTrigger sync + Framer Motion `MotionConfig`)
+- `src/components/layout/` — Floating glassmorphic navigation dock and mobile drawer
+- `src/components/sections/` — `HeroSection`, `AboutSection`, `ProjectsSection`, `ProjectModal`, `SkillsSection`, `ExperienceSection`, `CompetitiveSection`, `ContactSection`
+- `src/components/ui/` — Desktop `CustomCursor`, `MagneticButton`, `PageLoader`, `BrandIcons`
+- `src/data/portfolio.ts` — Single authoritative data file for profile, projects, skills, experience, and credentials
+- `src/styles/` — SCSS design tokens, mixins, and global editorial stylesheet
+- `public/images/keshav-garg.jpg` — Personal portrait photograph
+
+## Local Setup
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000` in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production Build & Verification
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit
+npm run lint
+npm run build
+npm run start
+```
 
-## Learn More
+## Optional Environment Variables
 
-To learn more about Next.js, take a look at the following resources:
+- `NEXT_PUBLIC_SITE_URL` — Canonical deployment URL used for Open Graph `metadataBase` and `sitemap.xml` (defaults to `https://keshav-garg-portfolio.vercel.app`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment (Vercel)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push the repository to GitHub.
+2. Import the project in Vercel and optionally set `NEXT_PUBLIC_SITE_URL` to your production domain.
+3. Deploy with the default Next.js build settings (`next build`).
