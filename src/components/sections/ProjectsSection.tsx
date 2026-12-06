@@ -39,7 +39,6 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const revealRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLDivElement | null>(null);
-  const [hasHovered, setHasHovered] = useState(false);
 
   const updateSpot = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!boxRef.current) return;
@@ -58,8 +57,12 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
   };
 
   const setSpotOpacity = (value: string) => {
-    if (revealRef.current) revealRef.current.style.opacity = value;
-    if (ringRef.current) ringRef.current.style.opacity = value;
+    if (revealRef.current && revealRef.current.style.opacity !== value) {
+      revealRef.current.style.opacity = value;
+    }
+    if (ringRef.current && ringRef.current.style.opacity !== value) {
+      ringRef.current.style.opacity = value;
+    }
   };
 
   return (
@@ -81,11 +84,13 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
       <div
         ref={boxRef}
         onPointerEnter={(e) => {
-          if (!hasHovered) setHasHovered(true);
           updateSpot(e);
           setSpotOpacity("1");
         }}
-        onPointerMove={updateSpot}
+        onPointerMove={(e) => {
+          updateSpot(e);
+          setSpotOpacity("1");
+        }}
         onPointerLeave={() => setSpotOpacity("0")}
         className="relative aspect-[16/10] w-full cursor-crosshair overflow-hidden rounded-lg border border-white/12 bg-[#040814]"
       >
@@ -95,7 +100,7 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
           alt={`${project.title} preview`}
           fill
           sizes="(max-width: 1024px) 92vw, 420px"
-          loading="lazy"
+          loading="eager"
           className="scale-[1.03] object-cover object-top blur-[5px] grayscale-[0.35] contrast-[1.08] brightness-[0.76]"
         />
         <div
@@ -107,28 +112,27 @@ function ProjectThumbnailPreview({ project }: { project: ProjectItem }) {
           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#030712]/70 via-[#0A1F44]/25 to-[#030712]/30"
         />
 
-        {/* Sharp Full-Color Spot Reveal mounted on first hover */}
-        {hasHovered ? (
-          <div
-            ref={revealRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200"
-          >
-            <Image
-              src={project.thumbnail}
-              alt=""
-              fill
-              sizes="(max-width: 1024px) 92vw, 420px"
-              className="object-cover object-top"
-            />
-          </div>
-        ) : null}
+        {/* Sharp Full-Color Spot Reveal */}
+        <div
+          ref={revealRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-150"
+        >
+          <Image
+            src={project.thumbnail}
+            alt=""
+            fill
+            sizes="(max-width: 1024px) 92vw, 420px"
+            loading="eager"
+            className="object-cover object-top"
+          />
+        </div>
 
         {/* Subtle glowing cursor focus ring */}
         <div
           ref={ringRef}
           aria-hidden="true"
-          className="pointer-events-none absolute h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-300/35 opacity-0 shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-opacity duration-200"
+          className="pointer-events-none absolute h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-sky-300/35 opacity-0 shadow-[0_0_24px_rgba(56,189,248,0.2)] transition-opacity duration-150"
         />
       </div>
 
