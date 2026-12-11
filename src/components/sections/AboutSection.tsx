@@ -39,7 +39,7 @@ const MARQUEE_ITEMS = [
 ];
 
 const SCRUB_STATEMENT =
-  "Second-year CSE (AI & ML) builder at MAIT Delhi creating responsive web applications, clean UIs, and practical backend software.";
+  "Second-year CSE (AI & ML) undergraduate at MAIT Delhi building responsive applications, clean UIs, and reliable backend software.";
 
 const CONSOLE_TABS = [
   {
@@ -215,10 +215,11 @@ export function AboutSection({ totalSolved }: { totalSolved: number }) {
           >
             <div className="border-l-2 border-white/45 pl-5 md:pl-6">
               <p className="scrub-paragraph font-display text-2xl leading-[1.38] font-medium text-white md:text-[1.85rem]">
-                {SCRUB_STATEMENT.split(" ").map((word, idx) => (
-                  <span key={idx} className="scrub-word mr-2 inline-block">
-                    {word}
-                  </span>
+                {SCRUB_STATEMENT.split(" ").map((word, idx, words) => (
+                  <React.Fragment key={idx}>
+                    <span className="scrub-word inline-block">{word}</span>
+                    {idx < words.length - 1 ? " " : ""}
+                  </React.Fragment>
                 ))}
               </p>
             </div>
