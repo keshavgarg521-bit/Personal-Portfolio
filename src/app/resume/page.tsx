@@ -1,8 +1,6 @@
-"use client";
-
 import React from "react";
 import Link from "next/link";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   ACHIEVEMENTS,
   EXPERIENCES,
@@ -10,8 +8,15 @@ import {
   PERSONAL_INFO,
   SKILL_CATEGORIES,
 } from "@/data/portfolio";
+import { getCodolioStats } from "@/lib/codolio";
+import { PrintResumeButton } from "@/components/ui/PrintResumeButton";
 
-export default function ResumePage() {
+export default async function ResumePage() {
+  const codolio = await getCodolioStats();
+  const lc = codolio.platforms.find((p) => p.platform === "leetcode");
+  const cc = codolio.platforms.find((p) => p.platform === "codechef");
+  const cf = codolio.platforms.find((p) => p.platform === "codeforces");
+
   return (
     <div className="min-h-screen bg-black px-4 py-10 text-[#0E1015] md:py-14 print:bg-white print:p-0">
       {/* Top Action Bar */}
@@ -24,14 +29,7 @@ export default function ResumePage() {
           <span>Back to Portfolio</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-xs font-semibold text-black uppercase transition-transform hover:scale-[1.02]"
-        >
-          <Printer className="h-3.5 w-3.5" />
-          <span>Print / Save PDF</span>
-        </button>
+        <PrintResumeButton />
       </div>
 
       {/* Printable ATS-Friendly Sheet */}
@@ -41,7 +39,8 @@ export default function ResumePage() {
             {PERSONAL_INFO.name}
           </h1>
           <p className="mt-1 text-sm font-medium text-[#3F424A]">
-            {PERSONAL_INFO.headline}
+            {PERSONAL_INFO.role} | React.js, JavaScript, Node.js &amp; Flask |
+            CSE-AIML @ MAIT &apos;29 | {codolio.totalSolved}+ Problems Solved
           </p>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4B4E57]">
             <span>{PERSONAL_INFO.email}</span>
@@ -70,7 +69,7 @@ export default function ResumePage() {
               rel="noopener noreferrer"
               className="underline"
             >
-              Codolio (720+ Problems Solved)
+              Codolio ({codolio.totalSolved}+ Problems Solved)
             </a>
           </div>
         </header>
@@ -177,11 +176,14 @@ export default function ResumePage() {
             Competitive Programming &amp; Hackathons
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-[#262830]">
-            <strong>720+ problems solved</strong> across coding platforms •
-            LeetCode: 1414 current (1453 peak, 390 solved) • CodeChef: 2-Star,
-            1409 current (1442 peak) • Codeforces: 1051 current (1116 peak, 160
-            solved) • ICPC Participant (5 problems solved with teammates Amirut
-            &amp; Aysh).
+            <strong>{codolio.totalSolved}+ problems solved</strong> across
+            coding platforms • LeetCode: {lc?.rating ?? 1414} current (
+            {lc?.maxRating ?? 1453} peak, {lc?.solved ?? 390} solved) •
+            CodeChef: {cc?.badge ?? "2-Star"}, {cc?.rating ?? 1409} current (
+            {cc?.maxRating ?? 1442} peak) • Codeforces: {cf?.rating ?? 1051}{" "}
+            current ({cf?.maxRating ?? 1116} peak, {cf?.solved ?? 160} solved) •
+            ICPC Participant (5 problems solved with teammates Amirut &amp;
+            Aysh).
           </p>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-[#3F424A]">
             {ACHIEVEMENTS.slice(0, 4).map((a) => (

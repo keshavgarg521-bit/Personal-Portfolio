@@ -47,9 +47,9 @@ const CONSOLE_TABS = [
     file: "profile.json",
     lines: [
       { key: '"name"', val: '"Keshav Garg",' },
-      { key: '"role"', val: '"Web Developer",' },
+      { key: '"role"', val: '"Developer",' },
       { key: '"stack"', val: '["React.js", "JavaScript", "Node.js", "Flask"],' },
-      { key: '"status"', val: '"Open to Web Development Internships"' },
+      { key: '"status"', val: '"Open to Internships"' },
     ],
   },
   {
@@ -91,7 +91,6 @@ const STAT_CARDS: {
     accent: "platinum",
     icon: Code2,
     valueType: "counter",
-    counterValue: 720,
     counterSuffix: "+",
     caption: "Across LeetCode, Codeforces, CodeChef & GFG",
   },
@@ -125,7 +124,7 @@ const STAT_CARDS: {
   },
 ];
 
-export function AboutSection() {
+export function AboutSection({ totalSolved }: { totalSolved: number }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const { motionEnabled } = useSmoothScroll();
   const [activeConsole, setActiveConsole] = useState(0);
@@ -235,11 +234,11 @@ export function AboutSection() {
             <div className="flex flex-wrap gap-2.5 pt-1">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5 font-mono-meta text-[10px] text-zinc-200 uppercase">
                 <Cpu className="h-3.5 w-3.5 text-white" />
-                <span>Web Development</span>
+                <span>Full-Stack Development</span>
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5 font-mono-meta text-[10px] text-zinc-200 uppercase">
                 <Code2 className="h-3.5 w-3.5 text-white" />
-                <span>720+ DSA &amp; ICPC</span>
+                <span>{totalSolved}+ DSA &amp; ICPC</span>
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/18 bg-white/[0.04] px-3.5 py-1.5 font-mono-meta text-[10px] text-zinc-200 uppercase">
                 <Users className="h-3.5 w-3.5 text-white" />
@@ -366,10 +365,13 @@ export function AboutSection() {
                   </div>
 
                   <p className="font-display mt-5 text-3xl font-bold tracking-tight text-white md:text-[2.1rem]">
-                    {card.valueType === "counter" &&
-                    card.counterValue !== undefined ? (
+                    {card.valueType === "counter" ? (
                       <AnimatedCounter
-                        value={card.counterValue}
+                        value={
+                          card.id === "dsa"
+                            ? totalSolved
+                            : (card.counterValue ?? 0)
+                        }
                         suffix={card.counterSuffix}
                       />
                     ) : (

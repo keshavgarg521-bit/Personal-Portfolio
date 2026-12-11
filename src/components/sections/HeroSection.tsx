@@ -11,8 +11,8 @@ import { useSmoothScroll } from "@/components/providers/SmoothScrollProvider";
 import styles from "./HeroSection.module.scss";
 
 const ROLE_ROTATION = [
-  "Web Developer",
-  "Full-Stack Web Builder",
+  "Developer",
+  "Full-Stack Builder",
   "Competitive Programmer",
 ];
 

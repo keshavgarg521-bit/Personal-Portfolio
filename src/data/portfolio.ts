@@ -54,11 +54,11 @@ export const PERSONAL_INFO = {
   firstName: "Keshav",
   lastName: "Garg",
   monogram: "KG",
-  role: "Web Developer",
+  role: "Developer",
   headline:
-    "Web Developer | React.js, JavaScript, Node.js & Flask | CSE-AIML @ MAIT '29 | 720+ Problems Solved",
-  shortHeadline: "Web Developer & CSE-AIML Undergraduate",
-  availability: "OPEN TO WEB DEVELOPMENT INTERNSHIPS",
+    "Developer | React.js, JavaScript, Node.js & Flask | CSE-AIML @ MAIT '29 | 720+ Problems Solved",
+  shortHeadline: "Developer & CSE-AIML Undergraduate",
+  availability: "OPEN TO INTERNSHIPS",
   location: "New Delhi, India",
   college: "Maharaja Agrasen Institute of Technology (MAIT), Delhi",
   degree: "B.Tech in Computer Science & Engineering (AI & ML)",
@@ -72,7 +72,7 @@ export const PERSONAL_INFO = {
     "I work across both frontend and backend web development—using React.js, JavaScript, and Tailwind CSS for responsive interfaces alongside Node.js, Express, Python/Flask, and REST APIs. Alongside development, I actively practice DSA and competitive programming and participate in hackathons to strengthen my engineering fundamentals.",
   ],
   objective:
-    "Seeking a Web Development or Software Engineering internship (frontend, full-stack, or backend) to build real-world web applications, contribute to a development team, and grow through hands-on engineering.",
+    "Seeking an internship opportunity across software engineering, development, or AI/ML to build real-world applications, contribute to a development team, and grow through hands-on engineering.",
   links: {
     linkedin: "https://www.linkedin.com/in/keshav-garg-169399365/",
     github: "https://github.com/keshavgarg521-bit",

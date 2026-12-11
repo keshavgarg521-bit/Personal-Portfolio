@@ -1,27 +1,91 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
+  AlertCircle,
   ArrowUpRight,
   Check,
+  CheckCircle2,
   Copy,
+  ExternalLink,
   FileText,
+  Loader2,
   Mail,
   Send,
+  Sparkles,
 } from "lucide-react";
 import { PERSONAL_INFO } from "@/data/portfolio";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { GitHubIcon, LinkedInIcon } from "@/components/ui/BrandIcons";
+import {
+  SUBJECT_SUGGESTIONS,
+  buildComposeUrls,
+  buildFormattedEmailBody,
+  classifyContactIntent,
+  validateContactForm,
+  type ComposeUrls,
+  type ContactFieldErrors,
+  type ContactIntent,
+} from "@/lib/contact-validation";
+
+interface ComposedDraftState {
+  intent: ContactIntent;
+  deliveredDirectly: boolean;
+  composeUrls: ComposeUrls;
+  to: string;
+  subject: string;
+  formattedBody: string;
+}
+
+function triggerMailClient(mailtoUrl: string) {
+  const anchor = document.createElement("a");
+  anchor.href = mailtoUrl;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+}
 
 export function ContactSection() {
   const [copied, setCopied] = useState(false);
+  const [copiedDraft, setCopiedDraft] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<ContactFieldErrors>({});
+  const [emailSuggestion, setEmailSuggestion] = useState<string | undefined>();
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [composedDraft, setComposedDraft] = useState<ComposedDraftState | null>(
+    null
+  );
+
+  const liveIntent = useMemo(() => {
+    if (!subject.trim() && !message.trim()) return null;
+    const result = classifyContactIntent(subject, message);
+    return result.score > 0 ? result.intent : null;
+  }, [subject, message]);
+
+  const clearFieldError = (field: keyof ContactFieldErrors) => {
+    if (fieldErrors[field] || generalError) {
+      setFieldErrors((prev) => {
+        if (!prev[field]) return prev;
+        const next = { ...prev };
+        delete next[field];
+        return next;
+      });
+      setGeneralError(null);
+    }
+    if (field === "email" && emailSuggestion) {
+      setEmailSuggestion(undefined);
+    }
+    if (composedDraft) {
+      setComposedDraft(null);
+    }
+  };
 
   const handleCopyEmail = async () => {
     try {
@@ -29,28 +93,125 @@ export function ContactSection() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      window.location.href = `mailto:${PERSONAL_INFO.email}`;
+      triggerMailClient(`mailto:${PERSONAL_INFO.email}`);
     }
   };
 
-  const handleComposeEmail = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const resolvedSubject =
-      subject.trim() || "Web Development Internship / Collaboration";
-    const resolvedBody = [
-      message.trim() ||
-        `Hi ${PERSONAL_INFO.firstName}, I reviewed your portfolio and wanted to connect.`,
+  const handleCopyDraft = async () => {
+    if (!composedDraft) return;
+    const text = [
+      `To: ${composedDraft.to}`,
+      `Subject: ${composedDraft.subject}`,
       "",
-      `From: ${name.trim()} (${email.trim()})`,
+      composedDraft.formattedBody,
     ].join("\n");
 
-    const mailtoUrl = `mailto:${PERSONAL_INFO.email}?subject=${encodeURIComponent(
-      resolvedSubject
-    )}&body=${encodeURIComponent(resolvedBody)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedDraft(true);
+      window.setTimeout(() => setCopiedDraft(false), 2400);
+    } catch {
+      setGeneralError(
+        "Could not access clipboard. You can use Gmail, Outlook, or your mail app below."
+      );
+    }
+  };
 
-    setSubmitted(true);
-    window.setTimeout(() => setSubmitted(false), 3000);
-    window.location.href = mailtoUrl;
+  const handleComposeEmail = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setGeneralError(null);
+
+    const clientCheck = validateContactForm({
+      name,
+      email,
+      subject,
+      message,
+    });
+
+    if (!clientCheck.valid || !clientCheck.data) {
+      setFieldErrors(clientCheck.fieldErrors);
+      setEmailSuggestion(clientCheck.emailSuggestion);
+      setComposedDraft(null);
+      return;
+    }
+
+    setFieldErrors({});
+    setEmailSuggestion(undefined);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(clientCheck.data),
+      });
+
+      const payload = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        fieldErrors?: ContactFieldErrors;
+        emailSuggestion?: string;
+        intent?: ContactIntent;
+        deliveredDirectly?: boolean;
+        composeUrls?: ComposeUrls;
+        to?: string;
+        subject?: string;
+        formattedBody?: string;
+      };
+
+      if (!response.ok || !payload.ok) {
+        if (response.status === 400 && payload.fieldErrors) {
+          setFieldErrors(payload.fieldErrors);
+          setEmailSuggestion(payload.emailSuggestion);
+          setComposedDraft(null);
+          return;
+        }
+        throw new Error(payload.error || "Unable to verify email right now.");
+      }
+
+      const intent =
+        payload.intent ?? clientCheck.intent ?? "Connect & Network";
+      const composeUrls =
+        payload.composeUrls ?? buildComposeUrls(clientCheck.data, intent);
+      const formattedBody =
+        payload.formattedBody ??
+        buildFormattedEmailBody(clientCheck.data, intent);
+
+      const draft: ComposedDraftState = {
+        intent,
+        deliveredDirectly: Boolean(payload.deliveredDirectly),
+        composeUrls,
+        to: payload.to ?? PERSONAL_INFO.email,
+        subject: payload.subject ?? clientCheck.data.subject,
+        formattedBody,
+      };
+
+      setComposedDraft(draft);
+
+      if (!draft.deliveredDirectly) {
+        triggerMailClient(draft.composeUrls.mailto);
+      }
+    } catch {
+      // Fallback to verified client-side compose if the API route is unreachable
+      const intent = clientCheck.intent ?? "Connect & Network";
+      const composeUrls = buildComposeUrls(clientCheck.data, intent);
+      const formattedBody = buildFormattedEmailBody(clientCheck.data, intent);
+
+      setComposedDraft({
+        intent,
+        deliveredDirectly: false,
+        composeUrls,
+        to: PERSONAL_INFO.email,
+        subject: clientCheck.data.subject,
+        formattedBody,
+      });
+
+      triggerMailClient(composeUrls.mailto);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -86,8 +247,8 @@ export function ContactSection() {
           </h2>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#A1A1AA] md:text-base">
-            I&apos;m open to web development and software engineering internship
-            opportunities—across frontend, full-stack, or backend roles—as well
+            I&apos;m open to internship opportunities across software
+            engineering, frontend, full-stack, backend, or AI/ML roles—as well
             as collaborative projects to build and learn on real-world products.
           </p>
         </motion.div>
@@ -225,18 +386,30 @@ export function ContactSection() {
             className="lg:col-span-7"
           >
             <SpotlightCard accent="platinum" className="p-6 md:p-8">
-              <div className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 text-zinc-200" />
-                <h3 className="font-display text-lg font-semibold text-white">
-                  Send a Message
-                </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 text-zinc-200" />
+                  <h3 className="font-display text-lg font-semibold text-white">
+                    Send a Message
+                  </h3>
+                </div>
+                {liveIntent && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 py-1 font-mono-meta text-[10px] text-emerald-300">
+                    <Sparkles className="h-3 w-3" />
+                    {liveIntent}
+                  </span>
+                )}
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                Fill out the details below to open a pre-formatted draft in your
-                default mail client.
+                Enter a valid email and a message about connecting, internships,
+                hiring, or collaboration to compose and send your email.
               </p>
 
-              <form onSubmit={handleComposeEmail} className="mt-6 space-y-4">
+              <form
+                noValidate
+                onSubmit={handleComposeEmail}
+                className="mt-6 space-y-4"
+              >
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
@@ -250,10 +423,24 @@ export function ContactSection() {
                       type="text"
                       required
                       value={name}
-                      onChange={(e) => setName(e.target.value)}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        clearFieldError("name");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.name)}
                       placeholder="Your name"
-                      className="w-full rounded-xl border border-white/12 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/45 focus:bg-black/75 focus:outline-none"
+                      className={`w-full rounded-xl border bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:bg-black/75 focus:outline-none ${
+                        fieldErrors.name
+                          ? "border-rose-400/60 focus:border-rose-400"
+                          : "border-white/12 focus:border-white/45"
+                      }`}
                     />
+                    {fieldErrors.name && (
+                      <p className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-300">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{fieldErrors.name}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -268,28 +455,100 @@ export function ContactSection() {
                       type="email"
                       required
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-white/12 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/45 focus:bg-black/75 focus:outline-none"
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        clearFieldError("email");
+                      }}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      placeholder="recruiter@company.com"
+                      className={`w-full rounded-xl border bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:bg-black/75 focus:outline-none ${
+                        fieldErrors.email
+                          ? "border-rose-400/60 focus:border-rose-400"
+                          : "border-white/12 focus:border-white/45"
+                      }`}
                     />
+                    {fieldErrors.email && (
+                      <div className="mt-1.5 space-y-1.5">
+                        <p className="flex items-start gap-1.5 text-xs text-rose-300">
+                          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          <span>{fieldErrors.email}</span>
+                        </p>
+                        {emailSuggestion && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmail(emailSuggestion);
+                              clearFieldError("email");
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-0.5 text-[11px] text-zinc-200 transition-colors hover:border-white/40 hover:bg-white/[0.12]"
+                          >
+                            Use {emailSuggestion}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="contact-subject"
-                    className="font-mono-meta mb-1.5 block text-[10px] text-[#A1A1AA] uppercase"
-                  >
-                    SUBJECT
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="contact-subject"
+                      className="font-mono-meta block text-[10px] text-[#A1A1AA] uppercase"
+                    >
+                      SUBJECT <span className="text-zinc-500">*</span>
+                    </label>
+                    <span className="font-mono-meta text-[10px] text-zinc-500">
+                      Quick select or type your own
+                    </span>
+                  </div>
+
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {SUBJECT_SUGGESTIONS.map((suggestion) => {
+                      const active = subject.trim() === suggestion;
+                      return (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => {
+                            setSubject(suggestion);
+                            clearFieldError("subject");
+                          }}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                            active
+                              ? "border-white/50 bg-white/15 text-white"
+                              : "border-white/10 bg-white/[0.03] text-[#A1A1AA] hover:border-white/30 hover:text-white"
+                          }`}
+                        >
+                          {suggestion}
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   <input
                     id="contact-subject"
                     type="text"
+                    required
                     value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Web Development Internship / Collaboration"
-                    className="w-full rounded-xl border border-white/12 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/45 focus:bg-black/75 focus:outline-none"
+                    onChange={(e) => {
+                      setSubject(e.target.value);
+                      clearFieldError("subject");
+                    }}
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    placeholder="Internship Opportunity / Recruiter Inquiry"
+                    className={`w-full rounded-xl border bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:bg-black/75 focus:outline-none ${
+                      fieldErrors.subject
+                        ? "border-rose-400/60 focus:border-rose-400"
+                        : "border-white/12 focus:border-white/45"
+                    }`}
                   />
+                  {fieldErrors.subject && (
+                    <p className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-300">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{fieldErrors.subject}</span>
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -304,23 +563,127 @@ export function ContactSection() {
                     rows={4}
                     required
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder={`Hi ${PERSONAL_INFO.firstName}, I reviewed your portfolio and wanted to connect...`}
-                    className="w-full resize-none rounded-xl border border-white/12 bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:border-white/45 focus:bg-black/75 focus:outline-none"
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      clearFieldError("message");
+                    }}
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    placeholder={`Hi ${PERSONAL_INFO.firstName}, I reviewed your portfolio and wanted to connect regarding an internship or project opportunity...`}
+                    className={`w-full resize-none rounded-xl border bg-black/55 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 transition-colors focus:bg-black/75 focus:outline-none ${
+                      fieldErrors.message
+                        ? "border-rose-400/60 focus:border-rose-400"
+                        : "border-white/12 focus:border-white/45"
+                    }`}
                   />
+                  {fieldErrors.message && (
+                    <p className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-300">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{fieldErrors.message}</span>
+                    </p>
+                  )}
                 </div>
+
+                {generalError && (
+                  <p className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{generalError}</span>
+                  </p>
+                )}
 
                 <button
                   type="submit"
+                  disabled={isSubmitting}
                   data-cursor="SEND"
-                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-zinc-200 px-6 py-3.5 text-xs font-semibold text-black shadow-[0_0_24px_rgba(255,255,255,0.16)] transition-transform hover:scale-[1.01] active:scale-[0.99]"
+                  className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-white to-zinc-200 px-6 py-3.5 text-xs font-semibold text-black shadow-[0_0_24px_rgba(255,255,255,0.16)] transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  <span>
-                    {submitted ? "Opening Mail Client..." : "Compose Email"}
-                  </span>
-                  <Send className="h-3.5 w-3.5" />
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>Verifying &amp; Composing...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Compose Email</span>
+                      <Send className="h-3.5 w-3.5" />
+                    </>
+                  )}
                 </button>
               </form>
+
+              {composedDraft && (
+                <div
+                  role="status"
+                  className="mt-5 rounded-2xl border border-emerald-400/25 bg-emerald-500/[0.06] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                      <span>
+                        {composedDraft.deliveredDirectly
+                          ? "Message Sent & Email Draft Ready"
+                          : "Email Draft Ready — Choose how to send"}
+                      </span>
+                    </div>
+                    <span className="font-mono-meta rounded-full border border-white/15 bg-white/[0.05] px-2 py-0.5 text-[10px] text-zinc-200">
+                      {composedDraft.intent}
+                    </span>
+                  </div>
+
+                  <p className="mt-1.5 text-xs text-zinc-300">
+                    {composedDraft.deliveredDirectly
+                      ? `Your message has been delivered to ${composedDraft.to}. You can also open a copy in your preferred mail client below.`
+                      : `Your mail client should open automatically. If nothing opened (common when no desktop mail app is set), launch Gmail or Outlook in one click below:`}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={composedDraft.composeUrls.gmail}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-zinc-200"
+                    >
+                      <span>Open in Gmail</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+
+                    <a
+                      href={composedDraft.composeUrls.outlook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/40 hover:bg-white/[0.12]"
+                    >
+                      <span>Open in Outlook</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+
+                    <a
+                      href={composedDraft.composeUrls.mailto}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/40 hover:bg-white/[0.12]"
+                    >
+                      <Mail className="h-3 w-3" />
+                      <span>Open Mail App</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyDraft}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:border-white/40 hover:bg-white/[0.12]"
+                    >
+                      {copiedDraft ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" />
+                          <span>Draft Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy Draft</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </SpotlightCard>
           </motion.div>
         </div>

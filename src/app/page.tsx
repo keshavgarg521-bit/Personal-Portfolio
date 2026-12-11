@@ -17,7 +17,7 @@ export default async function HomePage() {
       <Navbar />
       <main id="main-content">
         <HeroSection totalSolved={codolio.totalSolved} />
-        <AboutSection />
+        <AboutSection totalSolved={codolio.totalSolved} />
         <ProjectsSection />
         <SkillsSection />
         <ExperienceSection />

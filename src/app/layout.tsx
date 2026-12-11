@@ -34,24 +34,24 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ??
       "https://keshav-garg-portfolio.vercel.app"
   ),
-  title: `${PERSONAL_INFO.name} — Web Developer | CSE-AIML @ MAIT '29`,
+  title: `${PERSONAL_INFO.name} — Developer | CSE-AIML @ MAIT '29`,
   description:
-    "Portfolio of Keshav Garg — Web Developer (React.js, JavaScript, Node.js, Python/Flask) & CSE-AIML undergraduate at MAIT Delhi ('29). Open to Web Development Internships.",
+    "Portfolio of Keshav Garg — Developer (React.js, JavaScript, Node.js, Python/Flask) & CSE-AIML undergraduate at MAIT Delhi ('29). Open to Internships.",
   keywords: [
     "Keshav Garg",
-    "Web Developer",
-    "Full-Stack Web Developer",
+    "Developer",
+    "Full-Stack Developer",
     "React.js",
     "JavaScript",
     "Node.js",
     "Flask",
     "MAIT Delhi",
-    "Web Development Internship",
+    "Internship",
     "Competitive Programmer",
   ],
   authors: [{ name: PERSONAL_INFO.name }],
   openGraph: {
-    title: `${PERSONAL_INFO.name} — Web Developer`,
+    title: `${PERSONAL_INFO.name} — Developer`,
     description: PERSONAL_INFO.headline,
     type: "website",
     images: [
@@ -65,7 +65,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${PERSONAL_INFO.name} — Web Developer`,
+    title: `${PERSONAL_INFO.name} — Developer`,
     description: PERSONAL_INFO.headline,
     images: [PERSONAL_INFO.photo],
   },

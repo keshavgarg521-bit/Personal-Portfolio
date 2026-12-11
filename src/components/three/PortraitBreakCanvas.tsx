@@ -538,7 +538,7 @@ export function PortraitBreakCanvas() {
       >
         <Image
           src={PERSONAL_INFO.photoCutout}
-          alt="Keshav Garg — Web Developer"
+          alt="Keshav Garg — Developer"
           width={240}
           height={280}
           priority
